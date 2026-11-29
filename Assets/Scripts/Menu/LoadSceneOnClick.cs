@@ -22,7 +22,7 @@ public class LoadSceneOnClick : MonoBehaviour {
 
 	IEnumerator fadeToBlack(string mode)
 	{
-		Button[] buttons = Button.FindObjectsOfType<Button> ();
+		Button[] buttons = Button.FindObjectsByType<Button> (FindObjectsSortMode.None);
 		for (float f = 1.0f; f > 0.0f; f -= 0.02f) {
 			foreach (Button button in buttons) {
 				Image buttonImage = button.GetComponent<Image> ();

@@ -67,7 +67,7 @@ public class FlameFanTrap : FanTrap {
 		newGlob.lifetime = 0.0f;
 		newGlob.activeDamage = projectileDamage;
 
-		newGlob.GetComponent<Rigidbody2D> ().velocity = direction * speed;
+		newGlob.GetComponent<Rigidbody2D> ().linearVelocity = direction * speed;
 		newGlob.transform.eulerAngles = new Vector3 (0.0f, 0.0f, angle - 90.0f);
 	}
 

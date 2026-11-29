@@ -65,7 +65,7 @@ public class RemoteCarTrap : Trap {
 				triggerCollider.enabled = false;
 				pickupCollider.enabled = true;
 
-				gameObject.GetComponent<Rigidbody2D> ().velocity = Vector2.zero;
+				gameObject.GetComponent<Rigidbody2D> ().linearVelocity = Vector2.zero;
 				anim.enabled = false;
 
 				soundController.stopEnvironmentalSound (accelerationSound);
@@ -112,7 +112,7 @@ public class RemoteCarTrap : Trap {
 		}
 
 		anim.enabled = true;
-		GetComponent<Rigidbody2D> ().velocity = new Vector2 (speed * direction, 0f);
+		GetComponent<Rigidbody2D> ().linearVelocity = new Vector2 (speed * direction, 0f);
 
 		soundController.playEnvironmentalSound (accelerationSound);
 

@@ -228,7 +228,7 @@ public class BossGramps : Enemy {
 			speed *= -1;
 		}
 
-		bp.GetComponent<Rigidbody2D> ().velocity = new Vector2 (speed, 0.0f);
+		bp.GetComponent<Rigidbody2D> ().linearVelocity = new Vector2 (speed, 0.0f);
 		bp.lifetime = 0.65f;
 	}
 
@@ -238,7 +238,7 @@ public class BossGramps : Enemy {
 		selectedAttack = null;
 		hitPlayer = false;
 		stopMoving ();
-		rigidBody.velocity = new Vector2 (0, rigidBody.velocity.y);
+		rigidBody.linearVelocity = new Vector2 (0, rigidBody.linearVelocity.y);
 		StartCoroutine ("LeapAttack");
 	}
 
@@ -281,16 +281,16 @@ public class BossGramps : Enemy {
 		} else {
 			direction = -1;
 		}
-		rigidBody.velocity = new Vector2 (leapXVelocity * direction, leapYVelocity);
+		rigidBody.linearVelocity = new Vector2 (leapXVelocity * direction, leapYVelocity);
 		isMoving = true;
 
 		yield return new WaitForSeconds(leapDuration * 0.4f);
 
-		rigidBody.velocity = new Vector2 (rigidBody.velocity.x, 0.0f);
+		rigidBody.linearVelocity = new Vector2 (rigidBody.linearVelocity.x, 0.0f);
 
 		yield return new WaitForSeconds(leapDuration * 0.2f);
 
-		rigidBody.velocity = new Vector2 (rigidBody.velocity.x, leapYVelocity * -1);
+		rigidBody.linearVelocity = new Vector2 (rigidBody.linearVelocity.x, leapYVelocity * -1);
 
 		yield return new WaitForSeconds(leapDuration * 0.4f);
 
@@ -304,11 +304,11 @@ public class BossGramps : Enemy {
 
 	IEnumerator Fall() {
 		while(transform.position.y > groundLevel) {
-			rigidBody.velocity = new Vector2 (rigidBody.velocity.x, rigidBody.velocity.y - 0.4f);
+			rigidBody.linearVelocity = new Vector2 (rigidBody.linearVelocity.x, rigidBody.linearVelocity.y - 0.4f);
 			yield return null;
 		}
 
-		rigidBody.velocity = new Vector2 (rigidBody.velocity.x, 0.0f);
+		rigidBody.linearVelocity = new Vector2 (rigidBody.linearVelocity.x, 0.0f);
 		transform.position = new Vector3 (transform.position.x, groundLevel, transform.position.z);
 
 		stopMoving ();
@@ -378,16 +378,16 @@ public class BossGramps : Enemy {
 			direction *= -1;
 		}
 
-		rigidBody.velocity = new Vector2 (leapXVelocity * direction, leapYVelocity);
+		rigidBody.linearVelocity = new Vector2 (leapXVelocity * direction, leapYVelocity);
 		isMoving = true;
 
 		yield return new WaitForSeconds(evadeDuration * 0.4f);
 
-		rigidBody.velocity = new Vector2 (rigidBody.velocity.x, 0.0f);
+		rigidBody.linearVelocity = new Vector2 (rigidBody.linearVelocity.x, 0.0f);
 
 		yield return new WaitForSeconds(evadeDuration * 0.2f);
 
-		rigidBody.velocity = new Vector2 (rigidBody.velocity.x, leapYVelocity * -1);
+		rigidBody.linearVelocity = new Vector2 (rigidBody.linearVelocity.x, leapYVelocity * -1);
 
 		yield return new WaitForSeconds(evadeDuration * 0.4f);
 

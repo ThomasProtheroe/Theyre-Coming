@@ -48,6 +48,6 @@ public class HomemadeCannon : RangedWeapon {
 		}
 
 		projectile.fire ();
-		projectile.GetComponent<Rigidbody2D> ().velocity = new Vector2 (speed, 0.0f);
+		projectile.GetComponent<Rigidbody2D> ().linearVelocity = new Vector2 (speed, 0.0f);
 	}
 }

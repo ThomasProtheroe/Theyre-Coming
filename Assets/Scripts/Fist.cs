@@ -31,7 +31,7 @@ public class Fist : MonoBehaviour {
 		GetComponent<CircleCollider2D> ().enabled = true;
 
 		Collider2D[] colliders = new Collider2D[50];
-		GetComponent<CircleCollider2D> ().OverlapCollider(new ContactFilter2D(), colliders);
+		GetComponent<CircleCollider2D> ().Overlap(new ContactFilter2D(), colliders);
 		foreach (Collider2D collider in colliders) {
 			if (collider && collider.gameObject.tag == "Enemy" && !collider.gameObject.GetComponent<Enemy>().isInvulnerable && !collider.gameObject.GetComponent<Enemy> ().getIsDead ()) {
 				if (!canHit ()) {

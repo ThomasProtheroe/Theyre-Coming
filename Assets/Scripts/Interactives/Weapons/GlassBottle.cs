@@ -17,7 +17,7 @@ public class GlassBottle : Weapon {
 
 		Rigidbody2D rb = newShards.GetComponent<Rigidbody2D> ();
 		rb.bodyType = RigidbodyType2D.Dynamic;
-		rb.velocity = new Vector2 (0f,0.5f);
+		rb.linearVelocity = new Vector2 (0f,0.5f);
 
 		soundController.playPriorityOneShot(item.breakSound);
 

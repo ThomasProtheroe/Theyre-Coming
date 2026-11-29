@@ -49,7 +49,7 @@ public class BlindSquirtGun : RangedWeapon {
 			speed *= -1;
 		}
 
-		bp.GetComponent<Rigidbody2D> ().velocity = new Vector2 (speed, 0.0f);
+		bp.GetComponent<Rigidbody2D> ().linearVelocity = new Vector2 (speed, 0.0f);
 		bp.lifetime = 0.75f;
 		bp.color = splashColor;
 		bp.destroyOnContact = true;
