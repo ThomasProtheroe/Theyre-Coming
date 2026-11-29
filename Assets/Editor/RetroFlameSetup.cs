@@ -43,6 +43,233 @@ public static class RetroFlameSetup {
 			hitboxLifetime = 0.32f, sizeMin = 0.24f, sizeMax = 0.38f, rate = 200f },
 	};
 
+	// Fires that burn on an object (weapons, traps, projectiles). Only the named particle systems are
+	// restyled; pilot lights, fuses and Molotov wicks are deliberately left alone.
+	class Burning {
+		public string prefab;
+		public string[] systems;
+		public float sizeMin, sizeMax;   // flame puff size in world units
+		public bool constantSize;        // FireGlob.Extinguish() reads main.startSize.constant
+		public float lifetimeScale = 1f; // shortens tall rising fires (their old size curve shrank to nothing)
+		public string[] bursts = new string[0];   // short one-shot bursts: restyled, but no glow/embers
+	}                                              // (FlamingPipe replays every child except flameBurstPS on arrival)
+
+	static readonly Burning[] BurningFires = {
+		new Burning { prefab = "Assets/Resources/Prefabs/Weapons/FlamingBat.prefab", systems = new[] { "FlamePS1", "FlamePS2", "FlamePS3", "FlamePS4" },
+			sizeMin = 0.22f, sizeMax = 0.32f, lifetimeScale = 0.45f },
+		new Burning { prefab = "Assets/Resources/Prefabs/Weapons/FlamingPipe.prefab", systems = new[] { "FlamePS1", "FlamePS2", "FlamePS3", "FlamePS4" },
+			bursts = new[] { "FlameBurstPS" }, sizeMin = 0.22f, sizeMax = 0.32f, lifetimeScale = 0.45f },
+		new Burning { prefab = "Assets/Resources/Prefabs/Weapons/FireStaff.prefab", systems = new[] { "FlamePS1", "FlamePS2", "FlamePS3", "FlamePS4" },
+			sizeMin = 0.22f, sizeMax = 0.32f, lifetimeScale = 0.45f },
+		new Burning { prefab = "Assets/Resources/Prefabs/Traps/CatherineWheel.prefab", systems = new[] { "BurningPS1", "BurningPS2", "BurningPS3" },
+			sizeMin = 0.2f, sizeMax = 0.3f },
+		new Burning { prefab = "Assets/Resources/Prefabs/Traps/TapedCatherineWheel.prefab", systems = new[] { "BurningPS1", "BurningPS2", "BurningPS3" },
+			sizeMin = 0.2f, sizeMax = 0.3f },
+		new Burning { prefab = "Assets/Resources/Prefabs/Traps/WheelOfAnnihilation.prefab", systems = new[] { "BurningPS1", "BurningPS2", "BurningPS3" },
+			sizeMin = 0.2f, sizeMax = 0.3f },
+		new Burning { prefab = "Assets/Resources/Prefabs/Traps/BlazingWheels.prefab", systems = new[] { "FireDetailPS1" },
+			sizeMin = 0.22f, sizeMax = 0.32f, lifetimeScale = 0.4f },
+		new Burning { prefab = "Assets/Resources/Prefabs/Projectiles/FireGlob.prefab", systems = new[] { "FireGlob" },
+			sizeMin = 0.26f, sizeMax = 0.26f, constantSize = true },
+	};
+
+	const float BurningRateScale = 0.35f;   // bigger puffs need fewer of them
+
+	[MenuItem("Tools/Retro Flame/Apply To Burning Weapons And Traps")]
+	public static void ApplyBurning() {
+		EnsureAssets();
+		Material flameMat = AssetDatabase.LoadAssetAtPath<Material>(FlameMatPath);
+		Material glowMat = AssetDatabase.LoadAssetAtPath<Material>(GlowMatPath);
+		Material emberMat = AssetDatabase.LoadAssetAtPath<Material>(EmberMatPath);
+
+		foreach (Burning b in BurningFires) {
+			GameObject root = PrefabUtility.LoadPrefabContents(b.prefab);
+			try {
+				var all = new List<string>(b.systems);
+				all.AddRange(b.bursts);
+				foreach (string name in all) {
+					ParticleSystem ps = FindNamed(root, name);
+					if (ps == null) {
+						Debug.LogWarning("[RetroFlame] " + name + " not found in " + b.prefab);
+						continue;
+					}
+					// Re-running is safe: the only cumulative change (the emission rate cut) is skipped
+					// once the system already uses the retro material.
+					bool firstRun = ps.GetComponent<ParticleSystemRenderer>().sharedMaterial != flameMat;
+					bool isBurst = System.Array.IndexOf(b.bursts, name) >= 0;
+					RestyleBurning(ps, b, flameMat, isBurst, firstRun);
+					if (!isBurst) {
+						BurningGlow(Child(ps, "FlameGlow"), ps, b, glowMat);
+						BurningEmbers(Child(ps, "FlameEmbers"), ps, b, emberMat);
+					}
+				}
+				PrefabUtility.SaveAsPrefabAsset(root, b.prefab);
+			} finally {
+				PrefabUtility.UnloadPrefabContents(root);
+			}
+		}
+		AssetDatabase.SaveAssets();
+		Debug.Log("[RetroFlame] Applied to " + BurningFires.Length + " burning prefabs.");
+	}
+
+	public static void BatchApplyBurningAndPreview() {
+		ApplyBurning();
+		RenderOtherPreviews(Arg("-retroFlameLabel", "after"));
+	}
+
+	// Keeps the fire's own emitter, timing and motion; swaps in the retro look.
+	static void RestyleBurning(ParticleSystem ps, Burning b, Material mat, bool isBurst, bool firstRun) {
+		float s = SizeScale(ps);
+		var main = ps.main;
+		main.startColor = Color.white;
+		main.startRotation = 0f;
+		if (b.constantSize) {
+			main.startSize = b.sizeMax / s;
+		} else {
+			main.startSize = new ParticleSystem.MinMaxCurve(b.sizeMin / s, b.sizeMax / s);
+		}
+
+		var emission = ps.emission;
+		if (isBurst) {
+			// one-shot burst: ~30 chunky puffs over its duration instead of thousands of dots
+			emission.rateOverTime = 30f / Mathf.Max(main.duration, 0.05f);
+		} else if (firstRun) {
+			emission.rateOverTime = ScaleCurve(emission.rateOverTime, BurningRateScale);
+			main.startLifetime = ScaleCurve(main.startLifetime, b.lifetimeScale);
+		}
+
+		var size = ps.sizeOverLifetime;
+		size.enabled = true;
+		size.separateAxes = false;
+		size.size = isBurst
+			? new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.4f, 1f), new Keyframe(1f, 1.2f)))
+			: new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.75f), new Keyframe(0.25f, 1f), new Keyframe(1f, 0.35f)));
+
+		var col = ps.colorOverLifetime;
+		col.enabled = true;
+		col.color = new ParticleSystem.MinMaxGradient(SteppedPalette());
+
+		var noise = ps.noise;
+		if (!noise.enabled) {
+			noise.enabled = true;
+			noise.strength = 0.15f;
+			noise.frequency = 2f;
+			noise.scrollSpeed = 1f;
+			noise.damping = true;
+			noise.quality = ParticleSystemNoiseQuality.Low;
+		}
+
+		var tsa = ps.textureSheetAnimation;
+		tsa.enabled = true;
+		tsa.mode = ParticleSystemAnimationMode.Grid;
+		tsa.numTilesX = Frames;
+		tsa.numTilesY = 1;
+		tsa.animation = ParticleSystemAnimationType.WholeSheet;
+		tsa.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+		tsa.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+		tsa.cycleCount = 1;
+
+		var r = ps.GetComponent<ParticleSystemRenderer>();
+		r.renderMode = ParticleSystemRenderMode.Billboard;
+		r.alignment = ParticleSystemRenderSpace.View;
+		r.sharedMaterial = mat;
+		r.flip = new Vector3(0.5f, 0f, 0f);
+		r.maxParticleSize = 1f;
+	}
+
+	static void BurningGlow(ParticleSystem ps, ParticleSystem original, Burning b, Material mat) {
+		CopyFrom(ps, original);
+		float s = SizeScale(ps);
+		var main = ps.main;
+		main.startColor = Color.white;
+		main.startSize = new ParticleSystem.MinMaxCurve(b.sizeMax * 2.6f / s, b.sizeMax * 3.6f / s);
+		var emission = ps.emission;
+		emission.rateOverTime = ScaleCurve(original.emission.rateOverTime, 0.06f / BurningRateScale);
+		var size = ps.sizeOverLifetime;
+		size.enabled = true;
+		size.separateAxes = false;
+		size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(1f, 1f)));
+		var col = ps.colorOverLifetime;
+		col.enabled = true;
+		Gradient g = new Gradient();
+		g.SetKeys(
+			new[] { new GradientColorKey(new Color(1f, 0.7f, 0.25f), 0f), new GradientColorKey(new Color(1f, 0.4f, 0.1f), 1f) },
+			new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.35f, 0.2f), new GradientAlphaKey(0f, 1f) });
+		col.color = new ParticleSystem.MinMaxGradient(g);
+		var tsa = ps.textureSheetAnimation; tsa.enabled = false;
+		var noise = ps.noise; noise.enabled = false;
+		var r = ps.GetComponent<ParticleSystemRenderer>();
+		r.sharedMaterial = mat;
+		r.flip = Vector3.zero;
+		r.maxParticleSize = 1f;
+		r.sortingOrder = original.GetComponent<ParticleSystemRenderer>().sortingOrder - 1;
+	}
+
+	static void BurningEmbers(ParticleSystem ps, ParticleSystem original, Burning b, Material mat) {
+		CopyFrom(ps, original);
+		float s = SizeScale(ps);
+		var main = ps.main;
+		main.startColor = Color.white;
+		main.startSize = new ParticleSystem.MinMaxCurve(0.03f / s, 0.045f / s);
+		main.startLifetime = ScaleCurve(original.main.startLifetime, 1.4f);
+		main.startSpeed = ScaleCurve(original.main.startSpeed, 1.3f);
+		var emission = ps.emission;
+		emission.rateOverTime = ScaleCurve(original.emission.rateOverTime, 0.08f / BurningRateScale);
+		var size = ps.sizeOverLifetime; size.enabled = false;
+		var noise = ps.noise;
+		noise.enabled = true;
+		noise.strength = 0.6f;
+		noise.frequency = 2.5f;
+		noise.scrollSpeed = 2f;
+		noise.quality = ParticleSystemNoiseQuality.Low;
+		var col = ps.colorOverLifetime;
+		col.enabled = true;
+		Gradient g = new Gradient();
+		g.mode = GradientMode.Fixed;
+		g.SetKeys(
+			new[] { new GradientColorKey(Palette[1], 0.4f), new GradientColorKey(Palette[2], 0.75f), new GradientColorKey(Palette[3], 1f) },
+			new[] { new GradientAlphaKey(1f, 0.85f), new GradientAlphaKey(0f, 1f) });
+		col.color = new ParticleSystem.MinMaxGradient(g);
+		var tsa = ps.textureSheetAnimation; tsa.enabled = false;
+		var r = ps.GetComponent<ParticleSystemRenderer>();
+		r.sharedMaterial = mat;
+		r.flip = Vector3.zero;
+		r.maxParticleSize = 1f;
+		r.sortingOrder = original.GetComponent<ParticleSystemRenderer>().sortingOrder + 1;
+	}
+
+	// Copy every particle/renderer setting from src (incl. emitter shape, timing, play-on-awake).
+	static void CopyFrom(ParticleSystem dst, ParticleSystem src) {
+		EditorUtility.CopySerialized(src, dst);
+		EditorUtility.CopySerialized(src.GetComponent<ParticleSystemRenderer>(), dst.GetComponent<ParticleSystemRenderer>());
+		// children sit at the parent's origin, so the copied emitter lines up exactly
+	}
+
+	// How much the transform hierarchy scales particle size, so sizes can be given in world units.
+	static float SizeScale(ParticleSystem ps) {
+		switch (ps.main.scalingMode) {
+			case ParticleSystemScalingMode.Hierarchy: return Mathf.Max(Mathf.Abs(ps.transform.lossyScale.x), 0.0001f);
+			case ParticleSystemScalingMode.Local: return Mathf.Max(Mathf.Abs(ps.transform.localScale.x), 0.0001f);
+			default: return 1f;
+		}
+	}
+
+	static ParticleSystem.MinMaxCurve ScaleCurve(ParticleSystem.MinMaxCurve c, float k) {
+		switch (c.mode) {
+			case ParticleSystemCurveMode.Constant: c.constant *= k; break;
+			case ParticleSystemCurveMode.TwoConstants: c.constantMin *= k; c.constantMax *= k; break;
+			default: c.curveMultiplier *= k; break;
+		}
+		return c;
+	}
+
+	static ParticleSystem FindNamed(GameObject root, string name) {
+		foreach (ParticleSystem ps in root.GetComponentsInChildren<ParticleSystem>(true)) {
+			if (ps.gameObject.name == name) return ps;
+		}
+		return null;
+	}
+
 	// Stepped palette: in Fixed mode each key colours the stretch of lifetime that ends at its time.
 	static readonly Color[] Palette = {
 		new Color(1.00f, 0.98f, 0.82f),   // white-hot core
@@ -480,6 +707,81 @@ public static class RetroFlameSetup {
 	}
 
 	// ------------------------------------------------------------------ previews
+
+	// Batch mode: -executeMethod RetroFlameSetup.BatchPreviewOthers -retroFlameLabel before
+	public static void BatchPreviewOthers() {
+		RenderOtherPreviews(Arg("-retroFlameLabel", "preview"));
+	}
+
+	// Renders every prefab in BurningFires (whole object, all particle systems running) as a strip of
+	// four moments, framed to fit, at in-game scale.
+	static void RenderOtherPreviews(string label) {
+		string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "RetroFlamePreview"));
+		Directory.CreateDirectory(outDir);
+		EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+		float[] times = { 0.25f, 0.6f, 1.0f, 1.5f };
+		const float pxPerUnit = 128f;
+
+		foreach (Burning b in BurningFires) {
+			GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(b.prefab));
+			go.transform.position = Vector3.zero;
+			ParticleSystem[] systems = go.GetComponentsInChildren<ParticleSystem>(true);
+			foreach (ParticleSystem ps in systems) {
+				ps.gameObject.SetActive(true);
+				ps.useAutoRandomSeed = false;
+				ps.randomSeed = 1234;
+			}
+			// roots only: Simulate(withChildren) drives the rest
+			var roots = new List<ParticleSystem>();
+			foreach (ParticleSystem ps in systems) {
+				Transform p = ps.transform.parent;
+				if (p == null || p.GetComponentInParent<ParticleSystem>() == null) roots.Add(ps);
+			}
+
+			// frame on everything visible at the latest moment
+			foreach (ParticleSystem ps in roots) ps.Simulate(times[times.Length - 1], true, true, true);
+			Bounds bounds = new Bounds(go.transform.position, Vector3.one * 0.5f);
+			foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) {
+				if (r.bounds.size.sqrMagnitude > 0f && r.bounds.size.magnitude < 30f) bounds.Encapsulate(r.bounds);
+			}
+			bounds.Expand(0.6f);
+			int w = Mathf.Clamp(Mathf.CeilToInt(bounds.size.x * pxPerUnit), 128, 1400);
+			int h = Mathf.Clamp(Mathf.CeilToInt(bounds.size.y * pxPerUnit), 128, 700);
+
+			GameObject camGo = new GameObject("PreviewCam");
+			Camera cam = camGo.AddComponent<Camera>();
+			cam.orthographic = true;
+			cam.orthographicSize = h / (2f * pxPerUnit);
+			cam.clearFlags = CameraClearFlags.SolidColor;
+			cam.backgroundColor = new Color(0.07f, 0.06f, 0.09f);
+			float halfH = h / (2f * pxPerUnit);
+			camGo.transform.position = new Vector3(bounds.center.x, bounds.min.y + halfH, -10f);
+			RenderTexture rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+			cam.targetTexture = rt;
+
+			Texture2D strip = new Texture2D(w * times.Length, h, TextureFormat.RGB24, false);
+			for (int i = 0; i < times.Length; i++) {
+				foreach (ParticleSystem ps in roots) ps.Simulate(times[i], true, true, true);
+				cam.Render();
+				RenderTexture.active = rt;
+				Texture2D shot = new Texture2D(w, h, TextureFormat.RGB24, false);
+				shot.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+				shot.Apply();
+				strip.SetPixels(w * i, 0, w, h, shot.GetPixels());
+				Object.DestroyImmediate(shot);
+			}
+			strip.Apply();
+			RenderTexture.active = null;
+			cam.targetTexture = null;
+			string file = Path.Combine(outDir, label + "_" + Path.GetFileNameWithoutExtension(b.prefab) + ".png");
+			File.WriteAllBytes(file, strip.EncodeToPNG());
+			Debug.Log("[RetroFlame] wrote " + file);
+			Object.DestroyImmediate(strip);
+			Object.DestroyImmediate(rt);
+			Object.DestroyImmediate(camGo);
+			Object.DestroyImmediate(go);
+		}
+	}
 
 	static void RenderPreviews(string label) {
 		string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "RetroFlamePreview"));
