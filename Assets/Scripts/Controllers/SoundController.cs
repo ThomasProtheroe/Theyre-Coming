@@ -32,7 +32,7 @@ public class SoundController : MonoBehaviour {
 	private List<EnhancedAudioClip> prowlQueue = new List<EnhancedAudioClip>();
 	private List<EnhancedAudioClip> burningQueue = new List<EnhancedAudioClip>();
 	private List<EnhancedAudioClip> environmentalQueue = new List<EnhancedAudioClip>();
-	private EnhancedAudioClip playerItemLoopingQueue = new EnhancedAudioClip();
+	private EnhancedAudioClip playerItemLoopingQueue = null;
 
 	//Timers
 	[SerializeField]
