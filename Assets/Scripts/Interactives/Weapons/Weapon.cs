@@ -125,7 +125,7 @@ public class Weapon : Item {
 		//Hit any enemies inside the hitbox when it's activated
 		hitCount = 0;
 		Collider2D[] colliders = new Collider2D[50];
-		hitCollider.OverlapCollider(new ContactFilter2D(), colliders);
+		hitCollider.Overlap(new ContactFilter2D(), colliders);
 		foreach (Collider2D collider in colliders) {
 			if (collider && collider.gameObject.tag == "Enemy" && !collider.gameObject.GetComponent<Enemy>().isInvulnerable && !collider.gameObject.GetComponent<Enemy> ().getIsDead ()) {
 				if (!canHit ()) {

@@ -285,7 +285,7 @@ public class PlayerController : MonoBehaviour {
 			flipPlayer ();
 		}
 
-		rigidBody.velocity = new Vector2 (moveX * currentSpeed, rigidBody.velocity.y);
+		rigidBody.linearVelocity = new Vector2 (moveX * currentSpeed, rigidBody.linearVelocity.y);
 
 		if (moveX != 0.0f) {
 			if (isWalking) {
@@ -437,11 +437,11 @@ public class PlayerController : MonoBehaviour {
 	void checkUse() {
 		if (useInput && verticalInput == 0) {
 			if (!heldItem) {
-				rigidBody.velocity = new Vector2 (0, 0);
+				rigidBody.linearVelocity = new Vector2 (0, 0);
 				anim.SetInteger("State", 0);
 				punch();
 			} else if (heldItem.GetComponent<Item> ().usable) {
-				rigidBody.velocity = new Vector2 (0, 0);
+				rigidBody.linearVelocity = new Vector2 (0, 0);
 				stopWalking();
 				anim.SetInteger("State", 0);
 				heldItem.GetComponent<Item>().use ();
@@ -630,7 +630,7 @@ public class PlayerController : MonoBehaviour {
 					return;
 				}
 
-				rigidBody.velocity = new Vector2 (0, 0);
+				rigidBody.linearVelocity = new Vector2 (0, 0);
 				anim.SetInteger("State", 0);
 				handsAnim.SetBool ("Walking", false);
 				handsAnim.SetBool ("Ready", false);
@@ -640,7 +640,7 @@ public class PlayerController : MonoBehaviour {
 			} else if (closestInteractive.name == "Bed") {
 				Bed bed = closestInteractive.GetComponent<Bed> ();
 
-				rigidBody.velocity = new Vector2 (0, 0);
+				rigidBody.linearVelocity = new Vector2 (0, 0);
 				anim.SetInteger("State", 0);
 				handsAnim.SetBool ("Walking", false);
 				handsAnim.SetBool ("Ready", false);
@@ -649,7 +649,7 @@ public class PlayerController : MonoBehaviour {
 			} else if (closestInteractive.name == "FrontDoor") {
 				FrontDoor door = closestInteractive.GetComponent<FrontDoor> ();
 
-				rigidBody.velocity = new Vector2 (0, 0);
+				rigidBody.linearVelocity = new Vector2 (0, 0);
 				anim.SetInteger("State", 0);
 				handsAnim.SetBool ("Walking", false);
 				handsAnim.SetBool ("Ready", false);
@@ -658,7 +658,7 @@ public class PlayerController : MonoBehaviour {
 			} else if (closestInteractive.name == "Computer") {
 				Computer computer = closestInteractive.GetComponent<Computer> ();
 
-				rigidBody.velocity = new Vector2 (0, 0);
+				rigidBody.linearVelocity = new Vector2 (0, 0);
 				anim.SetInteger("State", 0);
 				handsAnim.SetBool ("Walking", false);
 				handsAnim.SetBool ("Ready", false);
@@ -680,7 +680,7 @@ public class PlayerController : MonoBehaviour {
 				return;
 			}
 
-			rigidBody.velocity = new Vector2 (0f, 0f);
+			rigidBody.linearVelocity = new Vector2 (0f, 0f);
 			anim.SetInteger("State", 0);
 			handsAnim.SetBool ("Walking", false);
 			handsAnim.SetBool ("Ready", false);
@@ -900,7 +900,7 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	IEnumerator craftItem() {
-		rigidBody.velocity = Vector2.zero;
+		rigidBody.linearVelocity = Vector2.zero;
 		if (anim.GetInteger ("State") == 1) {
 			anim.SetInteger ("State", 0);
 		}

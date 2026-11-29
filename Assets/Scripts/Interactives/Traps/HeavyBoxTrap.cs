@@ -125,7 +125,7 @@ public class HeavyBoxTrap : Trap {
 				newGlob.lifetime = fireLifetime;
 
 				Rigidbody2D rb = newGlob.GetComponent<Rigidbody2D> ();
-				rb.velocity = new Vector2 (UnityEngine.Random.Range(minXVel, maxXVel), UnityEngine.Random.Range(minYVel, maxYVel));
+				rb.linearVelocity = new Vector2 (UnityEngine.Random.Range(minXVel, maxXVel), UnityEngine.Random.Range(minYVel, maxYVel));
 			}
 
 			//Return true so we don't play the breaking animation
@@ -137,12 +137,12 @@ public class HeavyBoxTrap : Trap {
 
 			BleedProjectile rightProjectile = Instantiate (bleedProjectile, new Vector3 (transform.position.x, transform.position.y), Quaternion.identity);
 			rightProjectile.lifetime = projectileLifetime;
-			rightProjectile.GetComponent<Rigidbody2D> ().velocity = new Vector2 (projectileSpeed, 0.0f); 
+			rightProjectile.GetComponent<Rigidbody2D> ().linearVelocity = new Vector2 (projectileSpeed, 0.0f); 
 			rightProjectile.fire ();
 
 			BleedProjectile leftProjectile = Instantiate (bleedProjectile, new Vector3 (transform.position.x, transform.position.y), Quaternion.identity);
 			leftProjectile.lifetime = projectileLifetime;
-			leftProjectile.GetComponent<Rigidbody2D> ().velocity = new Vector2 (projectileSpeed * -1, 0.0f);
+			leftProjectile.GetComponent<Rigidbody2D> ().linearVelocity = new Vector2 (projectileSpeed * -1, 0.0f);
 			leftProjectile.fire ();
 
 			//Spawn spike trap

@@ -37,7 +37,7 @@ public class PlungerProjectile : BaseProjectile {
 				isActive = false;
 				isAttached = true;
 				enemySprite = enemy.GetComponent<SpriteRenderer> ();
-				GetComponent<Rigidbody2D> ().velocity = Vector2.zero;
+				GetComponent<Rigidbody2D> ().linearVelocity = Vector2.zero;
 				transform.parent = enemy.transform;
 				transform.localPosition = new Vector3 (xOffset, yOffset, 0.0f);
 			}

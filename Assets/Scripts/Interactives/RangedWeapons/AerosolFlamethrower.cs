@@ -59,7 +59,7 @@ public class AerosolFlamethrower : RangedWeapon {
 			speed *= -1;
 		}
 
-		fp.GetComponent<Rigidbody2D> ().velocity = new Vector2 (speed, 0.0f);
+		fp.GetComponent<Rigidbody2D> ().linearVelocity = new Vector2 (speed, 0.0f);
 		fp.lifetime = 0.32f;
 	}
 

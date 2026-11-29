@@ -29,7 +29,7 @@ public class FireStaff : FlamingBat {
 			speed *= -1;
 		}
 		Vector2 globVelocity = new Vector2 (speed, 2.5f);
-		rb.velocity = globVelocity;
+		rb.linearVelocity = globVelocity;
 
 		hitCount = 1;
 	}

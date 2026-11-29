@@ -261,7 +261,7 @@ public class Enemy : MonoBehaviour {
 			} else {
 				direction.x = -1;
 			}
-			rigidBody.velocity = new Vector2 (0.0f, rigidBody.velocity.y);
+			rigidBody.linearVelocity = new Vector2 (0.0f, rigidBody.linearVelocity.y);
 			transform.position = new Vector3 (wallPosition + (diff * direction.x), transform.position.y);
 		}
 	}
@@ -334,16 +334,16 @@ public class Enemy : MonoBehaviour {
 			if (!enemySprite.flipX) {
 				currentSpeed *= -1;
 			}
-			rigidBody.velocity = new Vector2 (currentSpeed, rigidBody.velocity.y);
+			rigidBody.linearVelocity = new Vector2 (currentSpeed, rigidBody.linearVelocity.y);
 		} else if (distanceToPlayer <= attackRange && isMoving){
 			isMoving = false;
-			rigidBody.velocity = new Vector2 (0, rigidBody.velocity.y);
+			rigidBody.linearVelocity = new Vector2 (0, rigidBody.linearVelocity.y);
 		}
 	}
 
 	protected void stopMoving() {
 		isMoving = false;
-		rigidBody.velocity = Vector2.zero;
+		rigidBody.linearVelocity = Vector2.zero;
 	}
 
 	protected void facePlayer() {
@@ -390,7 +390,7 @@ public class Enemy : MonoBehaviour {
 		isMoving = true;
 		float currentSpeed = moveSpeed;
 		currentSpeed *= wanderDirection;
-		rigidBody.velocity = new Vector2 (currentSpeed, rigidBody.velocity.y);
+		rigidBody.linearVelocity = new Vector2 (currentSpeed, rigidBody.linearVelocity.y);
 	}
 
 	protected void attack() {
@@ -944,7 +944,7 @@ public class Enemy : MonoBehaviour {
 		if (knockbackWeight != 0) {
 			knockbackEnemy (knockbackWeight);
 		} else {
-			rigidBody.velocity = new Vector2 (0, rigidBody.velocity.y);
+			rigidBody.linearVelocity = new Vector2 (0, rigidBody.linearVelocity.y);
 		}
 			
 		yield return new WaitForSeconds(knockbackTime);
@@ -981,7 +981,7 @@ public class Enemy : MonoBehaviour {
 		Collider2D[] colliders = new Collider2D[100];
 		ContactFilter2D filter = new ContactFilter2D ();
 		filter.useTriggers = true;
-		proximityHitbox.OverlapCollider(filter, colliders);
+		proximityHitbox.Overlap(filter, colliders);
 		foreach (Collider2D collider in colliders) {
 			if (collider && collider.gameObject.tag == "Enemy" && collider == collider.gameObject.GetComponent<Enemy> ().proximityHitbox) {
 				float diff = 0.01f;
@@ -1001,7 +1001,7 @@ public class Enemy : MonoBehaviour {
 
 	private void knockbackEnemy(int knockbackWeight) {
 		float xVelocity = (float)knockbackWeight * 2.0f;
-		rigidBody.velocity = new Vector2 (xVelocity, rigidBody.velocity.y);
+		rigidBody.linearVelocity = new Vector2 (xVelocity, rigidBody.linearVelocity.y);
 	} 
 }
 	

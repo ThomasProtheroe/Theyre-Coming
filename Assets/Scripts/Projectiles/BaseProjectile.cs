@@ -25,7 +25,7 @@ public class BaseProjectile : MonoBehaviour {
 
 	public void breakProjectile() {
 		Rigidbody2D body = GetComponent<Rigidbody2D>();
-		body.velocity = Vector2.zero;
+		body.linearVelocity = Vector2.zero;
 
 		gameObject.layer = 11;
 
@@ -42,7 +42,7 @@ public class BaseProjectile : MonoBehaviour {
 
 	protected void onFire() {
 		Collider2D[] colliders = new Collider2D[50];
-		GetComponent<Collider2D> ().OverlapCollider(new ContactFilter2D(), colliders);
+		GetComponent<Collider2D> ().Overlap(new ContactFilter2D(), colliders);
 		foreach (Collider2D collider in colliders) {
 			if (collider && collider.gameObject.tag == "Enemy") {
 				bool cont = hitTarget (collider.gameObject.GetComponent<Enemy> ());

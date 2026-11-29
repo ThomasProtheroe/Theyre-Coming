@@ -103,7 +103,7 @@ public class Transition : Interactive {
 
 	private void clearSafeZone() {
 		Collider2D[] colliders = new Collider2D[200];
-		safeZone.OverlapCollider(new ContactFilter2D(), colliders);
+		safeZone.Overlap(new ContactFilter2D(), colliders);
 		foreach (Collider2D collider in colliders) {
 			if (collider && collider.gameObject.tag == "Enemy") {
 				//We need to activate any nearby enemies since they will have gone into hibernation while waiting for the player

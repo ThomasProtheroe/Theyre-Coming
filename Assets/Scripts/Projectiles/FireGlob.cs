@@ -28,7 +28,7 @@ public class FireGlob : MonoBehaviour {
 					freezePosition ();
 				} else {
 					Rigidbody2D rb = GetComponent<Rigidbody2D> ();
-					rb.velocity = new Vector2 (rb.velocity.x * -0.5f, 0.0f);
+					rb.linearVelocity = new Vector2 (rb.linearVelocity.x * -0.5f, 0.0f);
 				}
 			}
 		}
@@ -55,7 +55,7 @@ public class FireGlob : MonoBehaviour {
 	private void freezePosition () {
 		Rigidbody2D rb = GetComponent<Rigidbody2D> ();
 		rb.bodyType = RigidbodyType2D.Kinematic;
-		rb.velocity = Vector2.zero;
+		rb.linearVelocity = Vector2.zero;
 		isAirborn = false;
 
 		StartCoroutine ("ExtinguishAfterTime");

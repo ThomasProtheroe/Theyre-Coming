@@ -43,7 +43,7 @@ public class ProjectileFanTrap : FanTrap {
 		Vector2 direction = new Vector2 (Mathf.Cos (radAngle), Mathf.Sin (radAngle));
 
 		BaseProjectile newProjectile = Instantiate (projectiles[Random.Range(0, projectiles.Length)], transform.position, Quaternion.identity);
-		newProjectile.GetComponent<Rigidbody2D> ().velocity = direction * speed;
+		newProjectile.GetComponent<Rigidbody2D> ().linearVelocity = direction * speed;
 		newProjectile.transform.eulerAngles = new Vector3 (0.0f, 0.0f, angle - 90.0f);
 
 		newProjectile.fire ();

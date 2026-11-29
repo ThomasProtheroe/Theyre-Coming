@@ -125,8 +125,8 @@ public class Item : Interactive {
 
 		if (isBouncing) {
 			Rigidbody2D itemBody = gameObject.GetComponent<Rigidbody2D> ();
-			float xVel = itemBody.velocity.x;
-			float yVel = itemBody.velocity.y;
+			float xVel = itemBody.linearVelocity.x;
+			float yVel = itemBody.linearVelocity.y;
 			//Once it has come to rest
 			if (Mathf.Approximately (xVel, 0.0f) && Mathf.Approximately (yVel, 0.0f)) {
 				isBouncing = false;
@@ -444,7 +444,7 @@ public class Item : Interactive {
 			playerCon.alignHands ();
 			playerCon.showPlayerHands ();
 
-			body.velocity = Vector2.zero;
+			body.linearVelocity = Vector2.zero;
 		}
 
 		//If we don't want to play the break animation, destroy the object now

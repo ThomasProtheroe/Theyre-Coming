@@ -47,7 +47,7 @@ public class Molotov : Throwable {
 			newGlob.lifetime = fireLifetime;
 
 			Rigidbody2D rb = newGlob.GetComponent<Rigidbody2D> ();
-			rb.velocity = new Vector2 (UnityEngine.Random.Range(minXVel, maxXVel) * throwDirection, UnityEngine.Random.Range(minYVel, maxYVel));
+			rb.linearVelocity = new Vector2 (UnityEngine.Random.Range(minXVel, maxXVel) * throwDirection, UnityEngine.Random.Range(minYVel, maxYVel));
 		}
 			
 		soundController.playPriorityOneShot (breakSound);
