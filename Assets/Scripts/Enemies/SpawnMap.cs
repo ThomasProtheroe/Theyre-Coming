@@ -59,16 +59,16 @@ public static class SpawnMap {
 
 		//Add specials
 		float runnerChance = 0f;
-		if (night > 2) {
-			runnerChance = 0.15f;
-		} else if (night > 5) {
+		if (night > 5) {
 			runnerChance = 0.22f;
+		} else if (night > 2) {
+			runnerChance = 0.15f;
 		}
 		float spitterChance = 0f;
-		if (night > 3) {
-			spitterChance = 0.10f;
-		} else if (night > 6) {
+		if (night > 6) {
 			spitterChance = 0.16f;
+		} else if (night > 3) {
+			spitterChance = 0.10f;
 		}
 
 		float nexttWaveStartTime = currentTime + 15f;
