@@ -92,3 +92,11 @@ $RECYCLE.BIN/
 # Builds
 *.apk
 *.unitypackage
+
+# Per-user editor state and logs (Unity 2019+)
+/[Uu]ser[Ss]ettings/
+/[Ll]ogs/
+
+# Editor-generated VS Code settings
+.vscode/
+*.slnx
