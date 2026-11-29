@@ -1644,7 +1644,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114111045751677408
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1656,7 +1656,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114124356809327864
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1701,7 +1701,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114385907852196578
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1728,14 +1728,13 @@ MonoBehaviour:
   - {fileID: 114356620297844480, guid: 8bccd45ac575bac40a713c51be503e21, type: 2}
   - {fileID: 114916511521372466, guid: e3dd56114e03da04a904e379a7264a8f, type: 2}
   soundCon: {fileID: 0}
-  decapitationSound: {fileID: 0}
-  igniteSound: {fileID: 0}
-  burningSound: {fileID: 114867234919746638, guid: b31b4fe0312344372acd5601643240e5,
-    type: 2}
-  extinguishSound: {fileID: 0}
-  disitingrateSound: {fileID: 0}
-  splashSound: {fileID: 0}
-  attackImpactSound: {fileID: 0}
+  decapitationSound: {fileID: 11400000, guid: 9500ed42b7d3485798429cf56ea5c18f, type: 2}
+  igniteSound: {fileID: 11400000, guid: 66a01d37578e44338a7c0533bec43e21, type: 2}
+  burningSound: {fileID: 11400000, guid: 48ee0a2f54494132b70ddbeef5c93e97, type: 2}
+  extinguishSound: {fileID: 11400000, guid: f7488e10028042029cb5256671fd9214, type: 2}
+  disitingrateSound: {fileID: 11400000, guid: fcd64f48fb2e409e917cd5b51d39778b, type: 2}
+  splashSound: {fileID: 11400000, guid: a403ca3e3fc64525a8a854804319f55c, type: 2}
+  attackImpactSound: {fileID: 11400000, guid: f244ee8625b84a14a63e95746be26a83, type: 2}
   bloodSprayPS: {fileID: 198899111556680052}
   bloodFountainPS: {fileID: 198071986244403636}
   splashPS: {fileID: 198317594137574074}
@@ -1826,7 +1825,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114516522483594032
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1838,7 +1837,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114619277302254142
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1872,7 +1871,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114749997028052138
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1884,7 +1883,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114805246423648672
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1907,7 +1906,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114843969258881862
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1941,7 +1940,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114899317194807286
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1953,7 +1952,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114915710920690162
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1965,7 +1964,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!114 &114920075675736204
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1988,7 +1987,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4c64394755913743b2815063c0b8d94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gibletImpact: {fileID: 0}
+  gibletImpact: {fileID: 11400000, guid: f46ffd3cffc240e2b842779ece4a9788, type: 2}
 --- !u!198 &198013592315077340
 ParticleSystem:
   m_ObjectHideFlags: 1

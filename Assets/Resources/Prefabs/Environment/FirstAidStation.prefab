@@ -195,7 +195,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de5b077b899d3814eba0dbfd585a3daa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  healSound: {fileID: 8300000, guid: 34ba1f07a3e47ee499f3289a3dac0ba9, type: 3}
+  healSound: {fileID: 11400000, guid: 2f00127551074f768e06d87727642245, type: 2}
   outerBar: {fileID: 114411167714313666}
   innerBar: {fileID: 114294345359919286}
   cancelText: {fileID: 1388217992515888}

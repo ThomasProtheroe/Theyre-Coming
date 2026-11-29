@@ -472,11 +472,11 @@ MonoBehaviour:
   apList: []
   soundCon: {fileID: 0}
   decapitationSound: {fileID: 0}
-  igniteSound: {fileID: 8300000, guid: 25a871d970dfc204b8e06b7a47df33f3, type: 3}
-  burningSound: {fileID: 8300000, guid: 7e60dc823677da741b8b5f9b81040400, type: 3}
+  igniteSound: {fileID: 11400000, guid: 66a01d37578e44338a7c0533bec43e21, type: 2}
+  burningSound: {fileID: 11400000, guid: 48ee0a2f54494132b70ddbeef5c93e97, type: 2}
   disitingrateSound: {fileID: 0}
-  splashSound: {fileID: 8300000, guid: e3bfeb2346cb29d44a986167af432c79, type: 3}
-  attackImpactSound: {fileID: 8300000, guid: 1c11ecdf2c712e748a3e66884a9b87fc, type: 3}
+  splashSound: {fileID: 11400000, guid: a403ca3e3fc64525a8a854804319f55c, type: 2}
+  attackImpactSound: {fileID: 11400000, guid: f244ee8625b84a14a63e95746be26a83, type: 2}
   bloodSprayPS: {fileID: 198450143230801784}
   bloodFountainPS: {fileID: 0}
   splashPS: {fileID: 198333020380032018}

@@ -247,14 +247,14 @@ MonoBehaviour:
   hitCollider: {fileID: 61655458947204338}
   frontHand: {fileID: 1935766606459158}
   backHand: {fileID: 1193191309435322}
-  throwSound: {fileID: 8300000, guid: 3ee23fde936274e4191e0424348d09ff, type: 3}
-  throwImpact: {fileID: 8300000, guid: 94cefc871209d7148b647fa78ce770b0, type: 3}
-  craftSound: {fileID: 8300000, guid: f7aeb11c0ab436a42869ab5a5b7c43c9, type: 3}
-  pickupSound: {fileID: 8300000, guid: 7fac08fb276fc68488ea64f47f22560d, type: 3}
-  swapSound: {fileID: 8300000, guid: 2af30c91ff9b1ff40ae80454818ec3e6, type: 3}
-  breakSound: {fileID: 8300000, guid: 9cbc3f8f24e0bb446ba118e61cf4975a, type: 3}
+  throwSound: {fileID: 11400000, guid: a26e397f05dc428fa12357dc0435399c, type: 2}
+  throwImpact: {fileID: 11400000, guid: 0e66b34ead7045348c77ac4781643881, type: 2}
+  craftSound: {fileID: 11400000, guid: 4a1a597a9c7747ceaaab69df9ea894d6, type: 2}
+  pickupSound: {fileID: 11400000, guid: 4fc577fde8de44758247c9f595ec339f, type: 2}
+  swapSound: {fileID: 11400000, guid: 20274e746b9d43e5a2493a78e48df8e4, type: 2}
+  breakSound: {fileID: 11400000, guid: 737588d89c054375a02111b9d118f51a, type: 2}
   craftOverrideSound: {fileID: 0}
-  craftingFanfare: {fileID: 8300000, guid: 046e28e83aa059c4cbb5e1fac81e04c9, type: 3}
+  craftingFanfare: {fileID: 11400000, guid: 445d6d83e0524caea4c1f7a98d6a6a0e, type: 2}
   inflictsBleed: 0
   inflictsBlind: 0
   inflictsBurning: 1
@@ -267,7 +267,7 @@ MonoBehaviour:
   friendlyFire: 1
   deployY: 0.37
   deployRotation: 0
-  deploySound: {fileID: 8300000, guid: 7351d827e3dc2094f8cf54d1a75eddb2, type: 3}
+  deploySound: {fileID: 11400000, guid: 1b016e79ada140938822cac05dcc85a4, type: 2}
   triggerCollider: {fileID: 61398807259998140}
   damage: 1
   spawnBleedProjectiles: 0
@@ -284,7 +284,7 @@ MonoBehaviour:
   minYVel: 1
   maxXVel: 3
   minXVel: -3
-  hitSound: {fileID: 8300000, guid: 1c11ecdf2c712e748a3e66884a9b87fc, type: 3}
+  hitSound: {fileID: 11400000, guid: f244ee8625b84a14a63e95746be26a83, type: 2}
 --- !u!114 &114897235557139242
 MonoBehaviour:
   m_ObjectHideFlags: 1

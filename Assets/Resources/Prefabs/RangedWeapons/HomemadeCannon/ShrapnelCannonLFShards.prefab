@@ -395,14 +395,14 @@ MonoBehaviour:
   hitCollider: {fileID: 60626214623336944}
   frontHand: {fileID: 1101580154814312}
   backHand: {fileID: 1033196880782310}
-  throwSound: {fileID: 8300000, guid: 3ee23fde936274e4191e0424348d09ff, type: 3}
-  throwImpact: {fileID: 8300000, guid: 94cefc871209d7148b647fa78ce770b0, type: 3}
-  craftSound: {fileID: 8300000, guid: 84656855951f82c44b309f7026a98d64, type: 3}
-  pickupSound: {fileID: 8300000, guid: 8afcbafd9388974408d2fdf679e37215, type: 3}
-  swapSound: {fileID: 8300000, guid: 098d33730303f3545a7e94e28b22e6a5, type: 3}
-  breakSound: {fileID: 8300000, guid: 55d57016e2dfc844b8a0813a2c22119d, type: 3}
+  throwSound: {fileID: 11400000, guid: a26e397f05dc428fa12357dc0435399c, type: 2}
+  throwImpact: {fileID: 11400000, guid: 0e66b34ead7045348c77ac4781643881, type: 2}
+  craftSound: {fileID: 11400000, guid: c4a93e3e03e34b9eb839001ce41b5b3e, type: 2}
+  pickupSound: {fileID: 11400000, guid: 265e4550e7484808ae0425163f9848bf, type: 2}
+  swapSound: {fileID: 11400000, guid: ace34d505e47408da634add195cd6e39, type: 2}
+  breakSound: {fileID: 11400000, guid: b7f6e807e24d4e578a680195d7082369, type: 2}
   craftOverrideSound: {fileID: 0}
-  craftingFanfare: {fileID: 8300000, guid: 070ed823cfbebbf4884e9d6d10a695db, type: 3}
+  craftingFanfare: {fileID: 11400000, guid: 75b4519fab0c45a5845e7359058e3f67, type: 2}
   inflictsBleed: 1
   inflictsBlind: 0
   inflictsBurning: 0
@@ -417,7 +417,7 @@ MonoBehaviour:
   multiHit: 1
   emptyPrefab: {fileID: 1572183382682442, guid: a3bef3d0fa14f0b46beea27939fb03ef,
     type: 2}
-  fireSound: {fileID: 8300000, guid: 71f3f476078d9d142b72217bcce0e187, type: 3}
+  fireSound: {fileID: 11400000, guid: 8fab038700fd4ce6b58310a0758bcaf7, type: 2}
   anim: {fileID: 0}
   smokePS: {fileID: 198126198831549250}
   projectilePS: {fileID: 198424616136098188}
@@ -436,7 +436,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   knockback: 2
   isActive: 0
-  impactSound: {fileID: 8300000, guid: 5a640ded7c72cc540b47b7ca615939cb, type: 3}
+  impactSound: {fileID: 11400000, guid: 7067daec15a84552a830e69752294abb, type: 2}
   soundController: {fileID: 0}
   damage: 6
   lifetime: 0.5

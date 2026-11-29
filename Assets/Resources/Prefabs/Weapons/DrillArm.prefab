@@ -253,12 +253,12 @@ MonoBehaviour:
   hitCollider: {fileID: 60842194587919118}
   frontHand: {fileID: 1935746042902308}
   backHand: {fileID: 1935746042902308}
-  throwSound: {fileID: 8300000, guid: 11b2ce8126bd3c14587cb873415429a8, type: 3}
-  throwImpact: {fileID: 8300000, guid: fbeb927fc322f244783a8a1e4a4a2251, type: 3}
-  craftSound: {fileID: 8300000, guid: 84656855951f82c44b309f7026a98d64, type: 3}
-  pickupSound: {fileID: 8300000, guid: 7fac08fb276fc68488ea64f47f22560d, type: 3}
-  swapSound: {fileID: 8300000, guid: 098d33730303f3545a7e94e28b22e6a5, type: 3}
-  breakSound: {fileID: 8300000, guid: 55d57016e2dfc844b8a0813a2c22119d, type: 3}
+  throwSound: {fileID: 11400000, guid: 9be70779f3e9418dad6e021fe804c344, type: 2}
+  throwImpact: {fileID: 11400000, guid: af5ccf3865b546bdb6aa9abe9b5fe958, type: 2}
+  craftSound: {fileID: 11400000, guid: c4a93e3e03e34b9eb839001ce41b5b3e, type: 2}
+  pickupSound: {fileID: 11400000, guid: 4fc577fde8de44758247c9f595ec339f, type: 2}
+  swapSound: {fileID: 11400000, guid: ace34d505e47408da634add195cd6e39, type: 2}
+  breakSound: {fileID: 11400000, guid: b7f6e807e24d4e578a680195d7082369, type: 2}
   craftOverrideSound: {fileID: 0}
   craftingFanfare: {fileID: 0}
   inflictsBleed: 0
@@ -285,12 +285,12 @@ MonoBehaviour:
   missSound: {fileID: 0}
   damageHitbox: {fileID: 61970082046191970}
   idleSprite: {fileID: 21300000, guid: 5f8d2c8a44d955f4aa152eb75d4c1199, type: 3}
-  turnOnSound: {fileID: 8300000, guid: 3cb7f06332f2de140a9ee249e93d31f6, type: 3}
-  runningSound: {fileID: 8300000, guid: c6f255c81a5be304386ecda88fcea131, type: 3}
-  turnOffSound: {fileID: 8300000, guid: 382929c7809a5b140be48f2765897403, type: 3}
-  hitStartSound: {fileID: 8300000, guid: 17cf8375a07914647831dcc837d13dac, type: 3}
-  hitMaintainSound: {fileID: 8300000, guid: 02e104d154ae0234da0ced9bed0e5980, type: 3}
-  hitStopSound: {fileID: 8300000, guid: 0557096945d79694caab20a83df7f014, type: 3}
+  turnOnSound: {fileID: 11400000, guid: 3dec5abe3ef943fc943ba414c4904628, type: 2}
+  runningSound: {fileID: 11400000, guid: 53eb4b5b7e704a878e5e29467c2ddd9d, type: 2}
+  turnOffSound: {fileID: 11400000, guid: f6e9137406e44af4bd072dc98e03f59a, type: 2}
+  hitStartSound: {fileID: 11400000, guid: 71bc000843404b71bfb3eb4189e463cd, type: 2}
+  hitMaintainSound: {fileID: 11400000, guid: d11234cf027b4a0db1a3f28bee760e17, type: 2}
+  hitStopSound: {fileID: 11400000, guid: d127797a683745c8aa2c6e45605aff89, type: 2}
 --- !u!212 &212505664428218600
 SpriteRenderer:
   m_ObjectHideFlags: 1

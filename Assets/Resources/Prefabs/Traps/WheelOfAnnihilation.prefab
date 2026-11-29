@@ -542,14 +542,14 @@ MonoBehaviour:
   hitCollider: {fileID: 60002209275295084}
   frontHand: {fileID: 1241858071893808}
   backHand: {fileID: 1924245308229200}
-  throwSound: {fileID: 8300000, guid: 3ee23fde936274e4191e0424348d09ff, type: 3}
-  throwImpact: {fileID: 8300000, guid: 94cefc871209d7148b647fa78ce770b0, type: 3}
-  craftSound: {fileID: 8300000, guid: 84656855951f82c44b309f7026a98d64, type: 3}
-  pickupSound: {fileID: 8300000, guid: 8afcbafd9388974408d2fdf679e37215, type: 3}
-  swapSound: {fileID: 8300000, guid: 2af30c91ff9b1ff40ae80454818ec3e6, type: 3}
-  breakSound: {fileID: 8300000, guid: 55d57016e2dfc844b8a0813a2c22119d, type: 3}
+  throwSound: {fileID: 11400000, guid: a26e397f05dc428fa12357dc0435399c, type: 2}
+  throwImpact: {fileID: 11400000, guid: 0e66b34ead7045348c77ac4781643881, type: 2}
+  craftSound: {fileID: 11400000, guid: c4a93e3e03e34b9eb839001ce41b5b3e, type: 2}
+  pickupSound: {fileID: 11400000, guid: 265e4550e7484808ae0425163f9848bf, type: 2}
+  swapSound: {fileID: 11400000, guid: 20274e746b9d43e5a2493a78e48df8e4, type: 2}
+  breakSound: {fileID: 11400000, guid: b7f6e807e24d4e578a680195d7082369, type: 2}
   craftOverrideSound: {fileID: 0}
-  craftingFanfare: {fileID: 8300000, guid: 046e28e83aa059c4cbb5e1fac81e04c9, type: 3}
+  craftingFanfare: {fileID: 11400000, guid: 445d6d83e0524caea4c1f7a98d6a6a0e, type: 2}
   inflictsBleed: 0
   inflictsBlind: 0
   inflictsBurning: 1
@@ -566,8 +566,8 @@ MonoBehaviour:
   triggerCollider: {fileID: 61081658844932538}
   damage: 5
   knockback: 3
-  hitSound: {fileID: 8300000, guid: 5a640ded7c72cc540b47b7ca615939cb, type: 3}
-  activeSound: {fileID: 8300000, guid: 189eb66892396714da5ceeae69c6f9fb, type: 3}
+  hitSound: {fileID: 11400000, guid: 7067daec15a84552a830e69752294abb, type: 2}
+  activeSound: {fileID: 11400000, guid: 752b363ccf3a4378b96aac568b54ec04, type: 2}
   anim: {fileID: 95084231869042634}
   fireGlob: {fileID: 114603822857900136, guid: 23e6e753ae387664b9d8156c7075ddc2, type: 2}
   flamePS: {fileID: 198369073996667816}

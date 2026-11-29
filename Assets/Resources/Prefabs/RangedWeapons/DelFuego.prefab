@@ -260,11 +260,11 @@ MonoBehaviour:
   hitCollider: {fileID: 60470526108740268}
   frontHand: {fileID: 1419324581942114}
   backHand: {fileID: 1419324581942114}
-  throwSound: {fileID: 8300000, guid: 3ee23fde936274e4191e0424348d09ff, type: 3}
-  throwImpact: {fileID: 8300000, guid: 94cefc871209d7148b647fa78ce770b0, type: 3}
-  craftSound: {fileID: 8300000, guid: 489481beb267eb946b4fec9417d51f3b, type: 3}
-  pickupSound: {fileID: 8300000, guid: 7fac08fb276fc68488ea64f47f22560d, type: 3}
-  swapSound: {fileID: 8300000, guid: 2af30c91ff9b1ff40ae80454818ec3e6, type: 3}
+  throwSound: {fileID: 11400000, guid: a26e397f05dc428fa12357dc0435399c, type: 2}
+  throwImpact: {fileID: 11400000, guid: 0e66b34ead7045348c77ac4781643881, type: 2}
+  craftSound: {fileID: 11400000, guid: 76363f92a4b84bc199ec1791e457e32d, type: 2}
+  pickupSound: {fileID: 11400000, guid: 4fc577fde8de44758247c9f595ec339f, type: 2}
+  swapSound: {fileID: 11400000, guid: 20274e746b9d43e5a2493a78e48df8e4, type: 2}
   breakSound: {fileID: 0}
   craftOverrideSound: {fileID: 0}
   craftingFanfare: {fileID: 0}
@@ -282,7 +282,7 @@ MonoBehaviour:
   multiHit: 1
   emptyPrefab: {fileID: 1499619454438884, guid: b08a97cc641317040b8f1fcbe7ec0871,
     type: 2}
-  fireSound: {fileID: 8300000, guid: 00bcbb97fe66c1340920d15066053fd6, type: 3}
+  fireSound: {fileID: 11400000, guid: 62cd59271f9245459377d7fdfb3a5727, type: 2}
   stream: {fileID: 198690820283522358}
   projectile: {fileID: 114807243294738342, guid: af5a798f88cb2954d8b5220a3ec5b55a,
     type: 2}

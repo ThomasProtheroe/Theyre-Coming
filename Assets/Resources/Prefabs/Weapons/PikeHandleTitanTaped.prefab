@@ -250,12 +250,12 @@ MonoBehaviour:
   hitCollider: {fileID: 61245953636162748}
   frontHand: {fileID: 1532222860603042}
   backHand: {fileID: 1117910421490954}
-  throwSound: {fileID: 8300000, guid: 3ee23fde936274e4191e0424348d09ff, type: 3}
-  throwImpact: {fileID: 8300000, guid: 1c11ecdf2c712e748a3e66884a9b87fc, type: 3}
-  craftSound: {fileID: 8300000, guid: 84656855951f82c44b309f7026a98d64, type: 3}
-  pickupSound: {fileID: 8300000, guid: e29357530a1bf1f48a5f5e38e4750adb, type: 3}
-  swapSound: {fileID: 8300000, guid: 2af30c91ff9b1ff40ae80454818ec3e6, type: 3}
-  breakSound: {fileID: 8300000, guid: 55d57016e2dfc844b8a0813a2c22119d, type: 3}
+  throwSound: {fileID: 11400000, guid: a26e397f05dc428fa12357dc0435399c, type: 2}
+  throwImpact: {fileID: 11400000, guid: f244ee8625b84a14a63e95746be26a83, type: 2}
+  craftSound: {fileID: 11400000, guid: c4a93e3e03e34b9eb839001ce41b5b3e, type: 2}
+  pickupSound: {fileID: 11400000, guid: f14e5c8154d54f6985221369fca42758, type: 2}
+  swapSound: {fileID: 11400000, guid: 20274e746b9d43e5a2493a78e48df8e4, type: 2}
+  breakSound: {fileID: 11400000, guid: b7f6e807e24d4e578a680195d7082369, type: 2}
   craftOverrideSound: {fileID: 0}
   craftingFanfare: {fileID: 0}
   inflictsBleed: 0
@@ -277,8 +277,8 @@ MonoBehaviour:
   inflictsShockwave: 0
   isVorpal: 0
   vorpalChance: 0
-  swingSound: {fileID: 8300000, guid: 0bba9b2a8513ee54cae37d238078ac4c, type: 3}
-  hitSound: {fileID: 8300000, guid: 7ab73cf3cb37d834ba187f6c9dff2361, type: 3}
+  swingSound: {fileID: 11400000, guid: 235b5a409c364a0493c17626741e632b, type: 2}
+  hitSound: {fileID: 11400000, guid: aae4e28ee06c4a38ab87927bf966df90, type: 2}
   missSound: {fileID: 0}
 --- !u!212 &212412973809158954
 SpriteRenderer:

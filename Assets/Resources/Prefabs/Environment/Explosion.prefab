@@ -113,8 +113,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ded80872bcdd60445a60665876b92e5f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  explosionSound: {fileID: 8300000, guid: 3595ca5a607e08641b5a7a0542fbc03f, type: 3}
-  meatyExplosionSound: {fileID: 8300000, guid: 362903571e6a5e143bf90717d5388502, type: 3}
+  explosionSound: {fileID: 11400000, guid: ef68752df9f647e4af4b9d05866ef899, type: 2}
+  meatyExplosionSound: {fileID: 11400000, guid: 81d5fbc1f3464aaea58228b17bc8de25, type: 2}
 --- !u!198 &198091616247215528
 ParticleSystem:
   m_ObjectHideFlags: 1

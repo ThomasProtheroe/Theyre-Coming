@@ -122,8 +122,8 @@ public class SoundController : MonoBehaviour {
 				continue;
 			}
 
-			enemyWalkSources [i].clip = request.clip;
-			enemyWalkSources [i].volume = request.volume * masterVolume;
+			enemyWalkSources [i].clip = ClipOf (request);
+			enemyWalkSources [i].volume = VolumeOf (request) * masterVolume;
 			enemyWalkSources [i].Play ();
 			played = true;
 			break;
@@ -139,7 +139,7 @@ public class SoundController : MonoBehaviour {
 		bool found = false;
 		for (int i = 0; i < enemyWalkSources.Length; i++) {
 			//We don't actually care if we ge tthe same source the request is playing on, as long as it is the same clip
-			if (enemyWalkSources [i].isPlaying && enemyWalkSources [i].clip == clip.clip) {
+			if (enemyWalkSources [i].isPlaying && enemyWalkSources [i].clip == ClipOf (clip)) {
 				found = true;
 				enemyWalkSources [i].Stop ();
 				enemyWalkSources [i].clip = null;
@@ -151,7 +151,7 @@ public class SoundController : MonoBehaviour {
 
 		if (!found) {
 			for (int i = 0; i < walkQueue.Count; i++) {
-				if (walkQueue [i] != clip.clip) {
+				if (walkQueue [i] != clip) {
 					continue;
 				}
 
@@ -168,8 +168,8 @@ public class SoundController : MonoBehaviour {
 				continue;
 			}
 
-			enemyProwlSources [i].clip = request.clip;
-			enemyProwlSources [i].volume = request.volume * masterVolume;
+			enemyProwlSources [i].clip = ClipOf (request);
+			enemyProwlSources [i].volume = VolumeOf (request) * masterVolume;
 			enemyProwlSources [i].Play ();
 			played = true;
 			break;
@@ -185,7 +185,7 @@ public class SoundController : MonoBehaviour {
 		bool found = false;
 		for (int i = 0; i < enemyProwlSources.Length; i++) {
 			//We don't actually care if we ge tthe same source the request is playing on, as long as it is the same clip
-			if (enemyProwlSources [i].isPlaying && enemyProwlSources [i].clip == clip.clip) {
+			if (enemyProwlSources [i].isPlaying && enemyProwlSources [i].clip == ClipOf (clip)) {
 				found = true;
 				enemyProwlSources [i].Stop ();
 				enemyProwlSources [i].clip = null;
@@ -214,8 +214,8 @@ public class SoundController : MonoBehaviour {
 				continue;
 			}
 
-			burningSources [i].clip = request.clip;
-			burningSources [i].volume = request.volume * masterVolume;
+			burningSources [i].clip = ClipOf (request);
+			burningSources [i].volume = VolumeOf (request) * masterVolume;
 			burningSources [i].Play ();
 			played = true;
 			break;
@@ -231,7 +231,7 @@ public class SoundController : MonoBehaviour {
 		bool found = false;
 		for (int i = 0; i < burningSources.Length; i++) {
 			//We don't actually care if we ge tthe same source the request is playing on, as long as it is the same clip
-			if (burningSources [i].isPlaying && burningSources [i].clip == clip.clip) {
+			if (burningSources [i].isPlaying && burningSources [i].clip == ClipOf (clip)) {
 				found = true;
 				burningSources [i].Stop ();
 				burningSources [i].clip = null;
@@ -260,8 +260,8 @@ public class SoundController : MonoBehaviour {
 				continue;
 			}
 
-			environmentalSources [i].clip = request.clip;
-			environmentalSources [i].volume = request.volume * masterVolume;
+			environmentalSources [i].clip = ClipOf (request);
+			environmentalSources [i].volume = VolumeOf (request) * masterVolume;
 			environmentalSources [i].loop = loop;
 			environmentalSources [i].Play ();
 			played = true;
@@ -278,7 +278,7 @@ public class SoundController : MonoBehaviour {
 		bool found = false;
 		for (int i = 0; i < environmentalSources.Length; i++) {
 			//We don't actually care if we get the same source the request is playing on, as long as it is the same clip
-			if (environmentalSources [i].isPlaying && environmentalSources [i].clip == clip.clip) {
+			if (environmentalSources [i].isPlaying && environmentalSources [i].clip == ClipOf (clip)) {
 				found = true;
 				environmentalSources [i].Stop ();
 				environmentalSources [i].clip = null;
@@ -302,8 +302,8 @@ public class SoundController : MonoBehaviour {
 
 	public void playPlayerItemSound(EnhancedAudioClip startClip, bool loop=false, EnhancedAudioClip loopClip=null) {
 		playerItemSource.Stop ();
-		playerItemSource.clip = startClip.clip;
-		playerItemSource.volume = startClip.volume * masterVolume;
+		playerItemSource.clip = ClipOf (startClip);
+		playerItemSource.volume = VolumeOf (startClip) * masterVolume;
 		playerItemSource.loop = loop;
 		playerItemSource.Play ();
 
@@ -317,8 +317,8 @@ public class SoundController : MonoBehaviour {
 
 	public void playPlayerWalkSound(EnhancedAudioClip walkClip) {
 		playerWalkSource.Stop ();
-		playerWalkSource.clip = walkClip.clip;
-		playerWalkSource.volume = walkClip.volume * masterVolume;
+		playerWalkSource.clip = ClipOf (walkClip);
+		playerWalkSource.volume = VolumeOf (walkClip) * masterVolume;
 		playerWalkSource.loop = true;
 		playerWalkSource.Play ();
 	}
@@ -338,8 +338,8 @@ public class SoundController : MonoBehaviour {
 				continue;
 			}
 
-			splashSources [i].clip = clip.clip;
-			splashSources [i].volume = clip.volume * masterVolume;
+			splashSources [i].clip = ClipOf (clip);
+			splashSources [i].volume = VolumeOf (clip) * masterVolume;
 			splashSources [i].Play ();
 			splashTimer = splashInterval;
 			break;
@@ -353,8 +353,8 @@ public class SoundController : MonoBehaviour {
 				continue;
 			}
 
-			enemyOneShotSources [i].volume = requestedClip.volume * masterVolume;
-			enemyOneShotSources [i].PlayOneShot (requestedClip.clip);
+			enemyOneShotSources [i].volume = VolumeOf (requestedClip) * masterVolume;
+			enemyOneShotSources [i].PlayOneShot (ClipOf (requestedClip));
 			break;
 		}
 		//If we get to this point without playing the clip, then all sources are full and we ignore the play request
@@ -366,8 +366,8 @@ public class SoundController : MonoBehaviour {
 				continue;
 			}
 
-			priorityOneShotSources [i].volume = requestedClip.volume * masterVolume;
-			priorityOneShotSources [i].PlayOneShot (requestedClip.clip);
+			priorityOneShotSources [i].volume = VolumeOf (requestedClip) * masterVolume;
+			priorityOneShotSources [i].PlayOneShot (ClipOf (requestedClip));
 			break;
 		}
 		//If we get to this point without playing the clip, then all sources are full and we ignore the play request
@@ -383,9 +383,18 @@ public class SoundController : MonoBehaviour {
 			return;
 		}
 	
-		source.clip = queue [0].clip;
-		source.volume = queue [0].volume * masterVolume;
+		source.clip = ClipOf (queue [0]);
+		source.volume = VolumeOf (queue [0]) * masterVolume;
 		source.Play ();
 		queue.RemoveAt (0);
+	}
+
+	// Null-safe accessors: an unassigned sound plays nothing, as an unassigned AudioClip did before.
+	private static AudioClip ClipOf (EnhancedAudioClip sound) {
+		return sound != null ? sound.clip : null;
+	}
+
+	private static float VolumeOf (EnhancedAudioClip sound) {
+		return sound != null ? sound.volume : 1f;
 	}
 }

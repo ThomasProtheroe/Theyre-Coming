@@ -189,11 +189,11 @@ MonoBehaviour:
   hitCollider: {fileID: 61638112681751920}
   frontHand: {fileID: 1495934651288998}
   backHand: {fileID: 1495934651288998}
-  throwSound: {fileID: 8300000, guid: 3ee23fde936274e4191e0424348d09ff, type: 3}
-  throwImpact: {fileID: 8300000, guid: 94cefc871209d7148b647fa78ce770b0, type: 3}
+  throwSound: {fileID: 11400000, guid: a26e397f05dc428fa12357dc0435399c, type: 2}
+  throwImpact: {fileID: 11400000, guid: 0e66b34ead7045348c77ac4781643881, type: 2}
   craftSound: {fileID: 0}
-  pickupSound: {fileID: 8300000, guid: 7fac08fb276fc68488ea64f47f22560d, type: 3}
-  swapSound: {fileID: 8300000, guid: 2af30c91ff9b1ff40ae80454818ec3e6, type: 3}
+  pickupSound: {fileID: 11400000, guid: 4fc577fde8de44758247c9f595ec339f, type: 2}
+  swapSound: {fileID: 11400000, guid: 20274e746b9d43e5a2493a78e48df8e4, type: 2}
   breakSound: {fileID: 0}
   craftOverrideSound: {fileID: 0}
   craftingFanfare: {fileID: 0}
@@ -206,9 +206,9 @@ MonoBehaviour:
   playerCon: {fileID: 0}
   hiddenItem: {fileID: 0}
   labEntrance: {fileID: 0}
-  useSound: {fileID: 8300000, guid: 9bed0c84e8524054081b0fe75d8f140d, type: 3}
-  successSound: {fileID: 8300000, guid: 66458577da6deed468bcc09729152791, type: 3}
-  failSound: {fileID: 8300000, guid: 736093428cfb58a428dc1f4ac34f345b, type: 3}
+  useSound: {fileID: 11400000, guid: 61d86852948e42edb5767122af6e32fa, type: 2}
+  successSound: {fileID: 11400000, guid: a12549ad9b914400b25440d2956049ad, type: 2}
+  failSound: {fileID: 11400000, guid: e4547e456090408aaf023e91e0d756a0, type: 2}
   successSprite: {fileID: 21300000, guid: 49b23dd2a5beb384a8052ff24d2556d7, type: 3}
   failSpriteOff: {fileID: 21300000, guid: 0ac495f80d1546348b099db0adcab9a4, type: 3}
   failSpriteOn: {fileID: 21300000, guid: ebf10cb6c5fabbe4191d83ec38ef993d, type: 3}

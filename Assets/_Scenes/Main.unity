@@ -1025,10 +1025,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   tickSounds:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: d5f1b1c527394cfcabb77bcf8024032f, type: 2}
+  - {fileID: 11400000, guid: 8a0e4c3c942c47b2b9d34b112789fbb3, type: 2}
+  - {fileID: 11400000, guid: 90b531508e6840d380b1393024b93582, type: 2}
+  - {fileID: 11400000, guid: 281e049b7e374bf1a2cbfc0552d5abba, type: 2}
   area: {fileID: 2109230951}
 --- !u!4 &73602582 stripped
 Transform:
@@ -2759,7 +2759,7 @@ MonoBehaviour:
   - {fileID: 1398785476}
   safeZoneClearCooldown: 3
   enemyBufferOffset: 0.25
-  openSound: {fileID: 0}
+  openSound: {fileID: 11400000, guid: fef00e033f34456f8d23728d33deed51, type: 2}
   closeSound: {fileID: 0}
   unlockSound: {fileID: 0}
   lockedDialogText: 
@@ -2767,7 +2767,7 @@ MonoBehaviour:
   entranceCollider: {fileID: 229440967}
   isLabEntrance: 1
   gameCon: {fileID: 1302620166}
-  revealSound: {fileID: 0}
+  revealSound: {fileID: 11400000, guid: 4d3bc553e80c4947837c8b4887e55469, type: 2}
 --- !u!95 &229440966
 Animator:
   serializedVersion: 3
@@ -62870,12 +62870,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   instantAttack: 1
-  swingSound: {fileID: 0}
+  swingSound: {fileID: 11400000, guid: 7fc37bb20c774972ad01e589a6e93d8e, type: 2}
   hitSounds:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 5475a8d4b1434bbc90201b13e2b7474f, type: 2}
+  - {fileID: 11400000, guid: 20a64ab9adf047ef89e280938064f4e7, type: 2}
+  - {fileID: 11400000, guid: 8cb111fc421c4ccca2d2b03ba01f50d5, type: 2}
+  - {fileID: 11400000, guid: be86bafe092f467bbd06bd8bbe3ad94c, type: 2}
 --- !u!1 &851662843
 GameObject:
   m_ObjectHideFlags: 0
@@ -63583,17 +63583,17 @@ Prefab:
         type: 2}
       propertyPath: walkingSounds.Array.data[0]
       value: 
-      objectReference: {fileID: 8300000, guid: 63bd5bf4c0c5b464086563cea3119a19, type: 3}
+      objectReference: {fileID: 11400000, guid: d7234ceb8cf74644a4d040b785e061b3, type: 2}
     - target: {fileID: 114859605230333912, guid: a0ec909a3e312684595b3371274c8bcc,
         type: 2}
       propertyPath: walkingSounds.Array.data[1]
       value: 
-      objectReference: {fileID: 8300000, guid: 8714f5ead93beb44db60b959631d715d, type: 3}
+      objectReference: {fileID: 11400000, guid: fabfd3717f9b4e1cbe61770fa2d1b6c0, type: 2}
     - target: {fileID: 114859605230333912, guid: a0ec909a3e312684595b3371274c8bcc,
         type: 2}
       propertyPath: walkingSounds.Array.data[2]
       value: 
-      objectReference: {fileID: 8300000, guid: 4579f62a65ec1b8468ca04fb7340fbd3, type: 3}
+      objectReference: {fileID: 11400000, guid: 6b24eeebabc24f5892d1168faa6e87b9, type: 2}
     - target: {fileID: 4649976801563432, guid: a0ec909a3e312684595b3371274c8bcc, type: 2}
       propertyPath: m_LocalPosition.x
       value: 0.003
@@ -63642,7 +63642,7 @@ Prefab:
         type: 2}
       propertyPath: acidHitSound
       value: 
-      objectReference: {fileID: 8300000, guid: d000d0c3b29c03e40824b2700d61b634, type: 3}
+      objectReference: {fileID: 11400000, guid: badf444a1e7e491d9b04d0330c53f169, type: 2}
     - target: {fileID: 82092711104274696, guid: a0ec909a3e312684595b3371274c8bcc,
         type: 2}
       propertyPath: spreadCustomCurve.m_RotationOrder
@@ -64722,9 +64722,9 @@ MonoBehaviour:
   - {fileID: 1060686747}
   safeZoneClearCooldown: 3
   enemyBufferOffset: 0.25
-  openSound: {fileID: 0}
-  closeSound: {fileID: 0}
-  unlockSound: {fileID: 0}
+  openSound: {fileID: 11400000, guid: 2e649bb7719449bea1fb3206fafe2f6e, type: 2}
+  closeSound: {fileID: 11400000, guid: 1515d3ce98f744a799a74a541265cdcb, type: 2}
+  unlockSound: {fileID: 11400000, guid: 44ea127b9a954c7fb47fe165e813324f, type: 2}
   lockedDialogText: Dammit, locked. Where did you leave the key this time Grandpa?
   readiedTrap: {fileID: 0}
 --- !u!1 &1019172784
@@ -71038,8 +71038,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 47ce612104b68f641940f9323786ede9, type: 3}
   - {fileID: 21300000, guid: 4f7eccc21b3dea24ab19bd4ce7bbd009, type: 3}
   cinematicSounds:
-  - {fileID: 114867234919746638, guid: 1ccd1da8e81511845861a0adb9139117, type: 2}
-  - {fileID: 114867234919746638, guid: 4727c7be2dba9e947b399152300290b3, type: 2}
+  - {fileID: 11400000, guid: cd7206d5d88f482084e93a86627da22e, type: 2}
+  - {fileID: 11400000, guid: 556d75f5b0224673b4fd0b88f73efda0, type: 2}
   keySpawns:
   - {fileID: 1055709525}
   - {fileID: 352836819}
@@ -71052,63 +71052,63 @@ MonoBehaviour:
   musicPlayer: {fileID: 533518043}
   soundCon: {fileID: 1864253229}
   prowlingSounds:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 415df19d6919450996ae30a8429e3216, type: 2}
+  - {fileID: 11400000, guid: b93e4853ed654b0fa80faf84b5e20fc2, type: 2}
+  - {fileID: 11400000, guid: 74be519f56a94e30876e74759a3336b9, type: 2}
+  - {fileID: 11400000, guid: f5934f53ea594161bf029271e27f91cb, type: 2}
+  - {fileID: 11400000, guid: 2b6f64f8fee84f39a914912626c321ce, type: 2}
   walkSounds:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 1dd96ceff4fa48f598cc63178ad4c98f, type: 2}
+  - {fileID: 11400000, guid: 65d1b81d176f4fa389d6f154241f23d7, type: 2}
+  - {fileID: 11400000, guid: 15b8aa74747745639909c17cb6243046, type: 2}
+  - {fileID: 11400000, guid: 235086e2e09042a3a1ad728b235b7f16, type: 2}
+  - {fileID: 11400000, guid: c68b6efeffb34aa984e0d5273928e960, type: 2}
   zombieAttackSounds1:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 371f70c642944150aa78c80117499cd7, type: 2}
+  - {fileID: 11400000, guid: c6603aa147bd41db8f8ac28ce23dd2f2, type: 2}
+  - {fileID: 11400000, guid: d9b2fefd148a453b9a6ff17b1409f9eb, type: 2}
   zombieAttackSounds2:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: c3781cde6d874fae9662f17da1dd04f7, type: 2}
+  - {fileID: 11400000, guid: d424f8a3c94c425b82d2440db93642a7, type: 2}
+  - {fileID: 11400000, guid: b9949aed87fa4edb8bb2dc033884bf3b, type: 2}
   zombieAttackSounds3:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 059c8bf2be3f4695a669f35842b1cc00, type: 2}
+  - {fileID: 11400000, guid: 521571a6a7d041ab87c7071ce839775f, type: 2}
+  - {fileID: 11400000, guid: 775ea3361569479285afde4ebb124e9d, type: 2}
   zombieAttackSounds4:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 1266a40f56904b049bdb589232172c87, type: 2}
+  - {fileID: 11400000, guid: 3d3314a2cc5e41ebaebb0d2164bdba5d, type: 2}
+  - {fileID: 11400000, guid: 39ed71874a5245018e46edb3991e3b02, type: 2}
   zombieAttackSounds5:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 2cd07e9774ec452fa7e7809a6c1cb62e, type: 2}
+  - {fileID: 11400000, guid: 15cfbf237e6f4d2cb64427c63353c6e9, type: 2}
+  - {fileID: 11400000, guid: b012d8c07b1c48aeac83bd5905f690dc, type: 2}
   runnerProwlingSounds:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 609b56ac2eb546d18841237e430ea3ec, type: 2}
+  - {fileID: 11400000, guid: 1ba1e9c73d2547a689c175f739c91dde, type: 2}
+  - {fileID: 11400000, guid: 4cfad67dd4ac491cabd114cdc1273e0a, type: 2}
+  - {fileID: 11400000, guid: d61ee1a4d8564d1bae822df5cf7a24b9, type: 2}
   runnerWalkSounds:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 02ab26ed95c54be0ae900887ad1bda22, type: 2}
+  - {fileID: 11400000, guid: 90c3bfa482654c45b379474b1466bbf6, type: 2}
+  - {fileID: 11400000, guid: 3f3110394e3440449fc47f7302fcaf11, type: 2}
+  - {fileID: 11400000, guid: f8f8441844a548159f0e9629452f29bc, type: 2}
   runnerAttackSounds1:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 4f8ba3f45a49474a95bf7e33705c6ea4, type: 2}
+  - {fileID: 11400000, guid: cc5de8a2603d42d48b6ca8ecdae6b0da, type: 2}
+  - {fileID: 11400000, guid: b023aa61927b48b9a83aa717cff7465d, type: 2}
   runnerAttackSounds2:
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 4916661764804b5587f22e015bfcacc4, type: 2}
+  - {fileID: 11400000, guid: 8a43cda76fa64e3f8cbaa7a4b990d176, type: 2}
   spitterProwlingSounds:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 6db694e233584b6c8bae9db83f2b183c, type: 2}
+  - {fileID: 11400000, guid: f72b70ab2554425a89201ad19ebf12e5, type: 2}
+  - {fileID: 11400000, guid: 326443f1d7e1482ca4ea749cf7b09f95, type: 2}
   spitterAttackSounds1:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 96d7cca7bb994f4f846187e9c759b018, type: 2}
+  - {fileID: 11400000, guid: 89eb6dcd959e4b45920345943bf6179d, type: 2}
+  - {fileID: 11400000, guid: 4dabace1208341c1b4fc07e244ca37ba, type: 2}
+  - {fileID: 11400000, guid: 2b84616f615b4e3ebaab6d3b3989a97a, type: 2}
   masterVolume: 0
   musicVolume: 0
   effectsVolume: 0
@@ -73894,11 +73894,11 @@ MonoBehaviour:
   hitCollider: {fileID: 1569539526}
   frontHand: {fileID: 1397622}
   backHand: {fileID: 1397622}
-  throwSound: {fileID: 0}
+  throwSound: {fileID: 11400000, guid: a26e397f05dc428fa12357dc0435399c, type: 2}
   throwImpact: {fileID: 0}
   craftSound: {fileID: 0}
-  pickupSound: {fileID: 0}
-  swapSound: {fileID: 0}
+  pickupSound: {fileID: 11400000, guid: 4fc577fde8de44758247c9f595ec339f, type: 2}
+  swapSound: {fileID: 11400000, guid: 20274e746b9d43e5a2493a78e48df8e4, type: 2}
   breakSound: {fileID: 0}
   craftOverrideSound: {fileID: 0}
   craftingFanfare: {fileID: 0}
@@ -74772,7 +74772,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 499b4a92e50244248b63197b8af21170, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  sleepSound: {fileID: 0}
+  sleepSound: {fileID: 11400000, guid: 314b0816ef6149f0b9a464723ed39302, type: 2}
   sleepSprite: {fileID: 21300000, guid: 7c9fab43c9d3f064abf7411afd37c52b, type: 3}
   defaultSprite: {fileID: 21300000, guid: 0dedc84dbc5b89043bd0ec8160582786, type: 3}
 --- !u!1001 &1600315767
