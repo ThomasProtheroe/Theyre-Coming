@@ -377,8 +377,8 @@ public class PlayerController : MonoBehaviour {
 
 	public void decreaseStamina(float exhaustion) {
 		stamina = stamina - exhaustion;
-		if (stamina <0 ) {
-			stamina = stamina;
+		if (stamina < 0) {
+			stamina = 0;
 		}
 		updateStaminaBar ();
 		updatePlayerSpeed ();
