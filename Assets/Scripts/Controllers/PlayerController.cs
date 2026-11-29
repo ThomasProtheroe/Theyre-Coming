@@ -363,7 +363,7 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	public void goToSleep() {
-		increaseStamina(maxStamina / 2);
+		increaseStamina(maxStamina * 0.75f);
 	}
 
 	public void increaseStamina(float exhaustion) {
