@@ -99,7 +99,9 @@ public static class SpawnMap {
 			//Generate specials
 			int runnerCount = 0;
 			if (runnerChance > 0f) {
-				for(int n = 0; n < groupSize; n++) {
+				// Roll once per enemy in the group; each runner replaces a normal zombie.
+				int rolls = groupSize;
+				for(int n = 0; n < rolls; n++) {
 					if (Random.Range(0f, 1f) < runnerChance) {
 						runnerCount ++;
 						groupSize --;
