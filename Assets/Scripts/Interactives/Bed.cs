@@ -70,7 +70,15 @@ public class Bed : Interactive {
 		gameCon.miscFadeOut(0.005f);
 		yield return new WaitForSeconds (4.0f);
 
-		gameCon.showDialog (DialogList.GetRandomDialog("sleep" + SpawnMap.getNight().ToString()));
+		// Dream line for this night; after the scripted ones run out (sleep1-sleep7), fall back to
+		// generic "sleep" lines from DialogMaster.csv if there are any, otherwise sleep without one.
+		Dialog dream = DialogList.GetRandomDialog("sleep" + SpawnMap.getNight().ToString());
+		if (dream == null) {
+			dream = DialogList.GetRandomDialog("sleep");
+		}
+		if (dream != null) {
+			gameCon.showDialog (dream);
+		}
 		yield return new WaitForSeconds (6.0f);
 
 		playerCon.goToSleep();
