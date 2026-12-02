@@ -832,6 +832,50 @@ public class GameController : MonoBehaviour {
 		StartCoroutine ("MiscBlackFadeIn", interval);
 	}
 
+	// "Night N" title card, shown when the player wakes up. Cloned from the death text so it uses
+	// the same font, canvas and colour.
+	public void showNightTitle(int night) {
+		if (gameOverText == null) {
+			return;
+		}
+		StartCoroutine (NightTitleCard (night));
+	}
+
+	IEnumerator NightTitleCard(int night) {
+		Text card = Instantiate (gameOverText, gameOverText.transform.parent);
+		card.name = "NightTitleText";
+		card.text = "Night " + night.ToString ();
+		card.fontSize = 72;
+		card.alignment = TextAnchor.MiddleCenter;
+		card.horizontalOverflow = HorizontalWrapMode.Overflow;
+		card.verticalOverflow = VerticalWrapMode.Overflow;
+		RectTransform rect = card.rectTransform;
+		rect.anchorMin = new Vector2 (0.5f, 0.5f);
+		rect.anchorMax = new Vector2 (0.5f, 0.5f);
+		rect.pivot = new Vector2 (0.5f, 0.5f);
+		rect.anchoredPosition = new Vector2 (0f, 60f);
+		rect.sizeDelta = new Vector2 (800f, 120f);
+		card.transform.SetAsLastSibling ();
+		card.gameObject.SetActive (true);
+
+		Color color = card.color;
+		const float fadeIn = 0.6f, hold = 2.2f, fadeOut = 0.9f;
+		for (float t = 0f; t < fadeIn; t += Time.deltaTime) {
+			color.a = t / fadeIn;
+			card.color = color;
+			yield return null;
+		}
+		color.a = 1f;
+		card.color = color;
+		yield return new WaitForSeconds (hold);
+		for (float t = 0f; t < fadeOut; t += Time.deltaTime) {
+			color.a = 1f - t / fadeOut;
+			card.color = color;
+			yield return null;
+		}
+		Destroy (card.gameObject);
+	}
+
 	IEnumerator playConversation(Dialog[] conversation) {
 		foreach(Dialog dialog in conversation) {
 			yield return new WaitForSeconds (dialog.delay);

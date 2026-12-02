@@ -84,6 +84,9 @@ public class Bed : Interactive {
 		playerCon.goToSleep();
 		setDefaultSprite();
 		playerCon.showPlayer();
+		// Title card appears on the black screen, then the scene fades in behind it
+		gameCon.showNightTitle(SpawnMap.getNight());
+		yield return new WaitForSeconds (1.0f);
 		gameCon.miscFadeIn(0.005f);
 		yield return new WaitForSeconds (2.75f);
 
