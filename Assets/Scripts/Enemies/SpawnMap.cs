@@ -1,10 +1,25 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public static class SpawnMap {
 	// Seconds between a wave being built and its first group spawning
 	public const float WaveLeadTime = 15f;
+	// Standard game: Gramps (the boss) arrives during this night's wave; clearing it wins the game
+	public const int StoryBossNight = 10;
+	// Earliest the boss can arrive after the siege starts (room for the build-up dialog)
+	const float BossMinTime = 90f;
+
+	// Timings of the wave built last, for story cues (GameController schedules dialog from these)
+	private static float waveFirstGroupTime;
+	private static float waveLastGroupTime;
+	private static float bossSpawnTime = -1f;
+
+	public static float getWaveFirstGroupTime() { return waveFirstGroupTime; }
+	public static float getWaveLastGroupTime() { return waveLastGroupTime; }
+	// -1 when the last wave built has no boss
+	public static float getBossSpawnTime() { return bossSpawnTime; }
 	private static Queue<SpawnInstance> map;
 	
 	private static string mode;
@@ -141,9 +156,32 @@ public static class SpawnMap {
 			}
 		}
 
+		// Record this wave's timing; on the story boss night, add Gramps partway through
+		List<SpawnInstance> spawns = map.ToList ();
+		List<float> groupTimes = spawns.Select (s => s.spawnTime).Distinct ().OrderBy (t => t).ToList ();
+		waveFirstGroupTime = groupTimes.Count > 0 ? groupTimes[0] : currentTime + WaveLeadTime;
+		waveLastGroupTime = groupTimes.Count > 0 ? groupTimes[groupTimes.Count - 1] : waveFirstGroupTime;
+		bossSpawnTime = -1f;
+		if (mode == "story" && night == StoryBossNight) {
+			float t = currentTime + BossMinTime;
+			if (groupTimes.Count > 0) {
+				int idx = Mathf.Clamp (Mathf.RoundToInt (groupTimes.Count * 0.6f), 0, groupTimes.Count - 1);
+				t = Mathf.Max (t, groupTimes[idx] - 6f);
+			}
+			bossSpawnTime = t;
+			spawns.Add (new SpawnInstance (bossSpawnTime, 1, Constants.ENEMY_TYPE_BOSS));
+			map = new Queue<SpawnInstance> (spawns.OrderBy (s => s.spawnTime));   // stable: keeps group order
+			waveLastGroupTime = Mathf.Max (waveLastGroupTime, bossSpawnTime);
+			Debug.Log ("Boss night: Gramps arrives at " + bossSpawnTime.ToString ("0") + "s");
+		}
+
 		//Increase difficulty
 		difficulty += difficultyCurve;
 		night++;
+	}
+
+	public static bool isBossNight(int nightNumber) {
+		return mode == "story" && nightNumber == StoryBossNight;
 	}
 
 /*

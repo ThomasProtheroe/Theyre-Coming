@@ -52,6 +52,8 @@ public class GameController : MonoBehaviour {
 	// Tutorial: the prep countdown holds until its last step ("Now you're armed..."), or until the
 	// player has crafted twice (in case they made something other than the spear)
 	private const int TutorialFinalStep = 4;
+	// Standard game: story dialog for the current night's siege, timed from its wave (see scheduleNightCues)
+	private List<Cinematic> nightCues = new List<Cinematic> ();
 
 	[Header("Audio Control")]
 	public MusicController musicPlayer;
@@ -310,6 +312,9 @@ public class GameController : MonoBehaviour {
 			if ((gameMode == "story" || gameMode == "endless") && !noMoreEnemySpawns) {
 				checkForEnemySpawns ();
 			}
+			if (gameMode == "story") {
+				checkNightCues ();
+			}
 		} else if (phase == "downtime") {
 
 		}
@@ -405,6 +410,9 @@ public class GameController : MonoBehaviour {
 
 		} else if (newPhase == "siege") {
 			SpawnMap.buildWave(timer);
+			if (gameMode == "story") {
+				scheduleNightCues (SpawnMap.getNight () - 1);   // buildWave has already advanced the night
+			}
 			noMoreEnemySpawns = false;
 			nextSpawn = SpawnMap.getNextSpawn ();
 			//Change front door to broken version
@@ -1253,6 +1261,46 @@ public class GameController : MonoBehaviour {
 		Scenes.Load ("ResultsScreen", "result", "victory");
 	}
 
+	// Story dialog during a night's siege, timed from that night's generated wave so the lines land
+	// in order and in context. Night 2 gets the "they just keep coming" line; the boss night gets the
+	// build-up to Gramps and, if the wave runs on after him, the last-stand lines.
+	private void scheduleNightCues(int night) {
+		nightCues.Clear ();
+		float first = SpawnMap.getWaveFirstGroupTime ();
+		float last = SpawnMap.getWaveLastGroupTime ();
+		float boss = SpawnMap.getBossSpawnTime ();
+
+		if (night == 2) {
+			addNightCue ((first + last) * 0.5f, "\nThey just keep coming... How am I supposed to get out of this alive?", null, 6.0f);
+		}
+		if (boss >= 0f) {
+			addNightCue (boss - 80f, "\nWhat the hell was that? Sounded like it came from the backyard.", null, 5.0f);
+			addNightCue (boss - 15f, "\nThat's weird, I don't hear many more of them outside. Are they finally letting up?", null, 5.0f);
+			addNightCue (boss - 5f, "\nFIOOOOONNNNNNAAAAAA!", "boss", 5.0f);
+			if (last - boss > 45f) {
+				addNightCue (last - 30f, "\nI can hear more of them outside, there must be a hundred of them. Better get ready.", null, 6.0f);
+				addNightCue (last - 8f, "\nHere they come. Looks like this is it Fiona, last stand time!", null, 6.0f);
+			}
+		}
+		nightCues.Sort ((a, b) => a.playTime.CompareTo (b.playTime));
+	}
+
+	private void addNightCue(float time, string text, string character, float duration) {
+		nightCues.Add (new Cinematic ("siege", Mathf.Max (3f, time), new Dialog[] { new Dialog (text, character, duration) }));
+	}
+
+	private void checkNightCues() {
+		while (nightCues.Count > 0 && timer >= nightCues[0].playTime) {
+			Cinematic cue = nightCues[0];
+			nightCues.RemoveAt (0);
+			if (cue.dialog.Length == 1) {
+				showDialog (cue.dialog[0]);
+			} else if (cue.dialog.Length > 1) {
+				StartCoroutine ("playConversation", cue.dialog);
+			}
+		}
+	}
+
 	// Standard game: holds the prep countdown while the tutorial is still being worked through
 	private bool tutorialHoldsPrep() {
 		return gameMode == "story" && tutorialPlay == 1 && tutorialStep < TutorialFinalStep && itemsCrafted < 2;
@@ -1277,6 +1325,10 @@ public class GameController : MonoBehaviour {
 					startNextEndlessWave ();
 				}
 				StartCoroutine ("CheckNightEnd");
+				yield break;
+			}
+			if (bossKilled) {
+				//Boss night cleared: CheckVictory ends the game, no downtime
 				yield break;
 			}
 			yield return new WaitForSeconds (4.0f);
