@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public static class SpawnMap {
+	// Seconds between a wave being built and its first group spawning
+	public const float WaveLeadTime = 15f;
 	private static Queue<SpawnInstance> map;
 	
 	private static string mode;
@@ -71,7 +73,7 @@ public static class SpawnMap {
 			spitterChance = 0.10f;
 		}
 
-		float nexttWaveStartTime = currentTime + 15f;
+		float nexttWaveStartTime = currentTime + WaveLeadTime;
 
 		int spawnGroupMax = Mathf.RoundToInt(enemyCount / 4);
 		int spawnGroupMin = Mathf.RoundToInt(enemyCount / 10);

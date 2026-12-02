@@ -37,7 +37,21 @@ public class GameController : MonoBehaviour {
 	private MysteryButton mysteryButton;
 
 	[Header("General Settings")]
-	public int prepTime;
+	public int prepTime;                 // endless mode's opening prep countdown (seconds)
+	[SerializeField]
+	private int storyPrepTime = 30;      // standard game: countdown after the intro, before night 1
+	[SerializeField]
+	private float endlessWaveBreak = 30f; // endless: seconds from clearing a wave to the next wave's first enemies
+	private int currentPrepTime;
+	private float doorPoundingTime;
+	private bool doorPoundingPlayed;
+	// Front door battering: the sound (cinematicSounds[1], 32s) starts this long before prep ends,
+	// and the door shakes this many seconds before the end, in time with the hits in that sound.
+	private const float DoorPoundingLeadTime = 30f;
+	private static readonly float[] DoorShakeLeadTimes = { 18.67f, 17.08f, 15.75f, 14.31f, 12.65f, 9.85f, 7.62f, 6.20f, 3.85f };
+	// Tutorial: the prep countdown holds until its last step ("Now you're armed..."), or until the
+	// player has crafted twice (in case they made something other than the spear)
+	private const int TutorialFinalStep = 4;
 
 	[Header("Audio Control")]
 	public MusicController musicPlayer;
@@ -117,12 +131,24 @@ public class GameController : MonoBehaviour {
 		}
 	}
 
+	public string getGameMode() {
+		if (string.IsNullOrEmpty (gameMode)) {
+			gameMode = Scenes.getParam ("gameMode");
+			if (gameMode != "story" && gameMode != "endless") {
+				gameMode = "dev";
+			}
+		}
+		return gameMode;
+	}
+
+	// No stamina in endless: crafting and first aid are free and the stamina bar is hidden
+	public bool usesStamina() {
+		return getGameMode () != "endless";
+	}
+
 	// Use this for initialization
 	void Start () {
-		gameMode = Scenes.getParam ("gameMode");
-		if (gameMode != "story" && gameMode != "endless") {
-			gameMode = "dev";
-		}
+		getGameMode ();
 
 		player = GameObject.FindGameObjectWithTag ("Player");
 		playerCon = player.GetComponent<PlayerController> ();
@@ -153,15 +179,6 @@ public class GameController : MonoBehaviour {
 		spitterAttackSoundMaster [0] = spitterAttackSounds1;
 
 		doorShakeMap = new Queue<float>();
-		doorShakeMap.Enqueue(71.33f);
-		doorShakeMap.Enqueue(72.92f);
-		doorShakeMap.Enqueue(74.25f);
-		doorShakeMap.Enqueue(75.69f);
-		doorShakeMap.Enqueue(77.35f);
-		doorShakeMap.Enqueue(80.15f);
-		doorShakeMap.Enqueue(82.38f);
-		doorShakeMap.Enqueue(83.80f);
-		doorShakeMap.Enqueue(86.15f);
 
 		buildPathingMap ();
 
@@ -211,13 +228,21 @@ public class GameController : MonoBehaviour {
 			checkGameOverSkip();
 		}
 
-		if (timerRunning) {
+		if (timerRunning && !(phase == "prep" && tutorialHoldsPrep ())) {
 			timer += Time.deltaTime;
 		}
 
 		if (phase == "prep") {
-			TimeSpan timeSpan = TimeSpan.FromSeconds ((prepTime - Mathf.Floor (timer)));
+			TimeSpan timeSpan = TimeSpan.FromSeconds ((currentPrepTime - Mathf.Floor (timer)));
 			timerText.text = string.Format ("{0:D2}:{1:d2}", timeSpan.Minutes, timeSpan.Seconds);
+
+			//Zombies start battering the front door near the end of the countdown
+			if (!doorPoundingPlayed && timer >= doorPoundingTime) {
+				doorPoundingPlayed = true;
+				if (cinematicSounds != null && cinematicSounds.Length > 1) {
+					soundCon.playEnvironmentalSound (cinematicSounds[1], false);
+				}
+			}
 
 			//Shake the front door in time with the pounding noises
 			if (doorShakeMap.Count > 0 && doorShakeMap.Peek() < timer) {
@@ -225,8 +250,11 @@ public class GameController : MonoBehaviour {
 				GameObject.FindGameObjectWithTag("FrontDoor").GetComponent<FrontDoor> ().shakeDoor();
 			}
 
-			if (Mathf.Floor (timer) >= prepTime) {
+			if (Mathf.Floor (timer) >= currentPrepTime) {
 				timerText.enabled = false;
+				if (gameMode == "story") {
+					showNightTitle (SpawnMap.getNight ());
+				}
 				changePhase ("siege");
 			}
 		} else if (phase == "siege") {
@@ -314,6 +342,15 @@ public class GameController : MonoBehaviour {
 		timer = 0.0f;
 
 		if (newPhase == "prep") {
+			currentPrepTime = gameMode == "story" ? storyPrepTime : prepTime;
+			doorPoundingTime = Mathf.Max (0f, currentPrepTime - DoorPoundingLeadTime);
+			doorPoundingPlayed = false;
+			doorShakeMap = new Queue<float> ();
+			foreach (float lead in DoorShakeLeadTimes) {
+				if (currentPrepTime - lead >= 0f) {
+					doorShakeMap.Enqueue (currentPrepTime - lead);
+				}
+			}
 			timerText.enabled = true;
 		} else if (newPhase == "downtime") {
 
@@ -663,7 +700,8 @@ public class GameController : MonoBehaviour {
 
 	private void stopIntro() {
 		blackFade.SetActive (false);
-		changePhase("downtime");
+		//Both modes go from the intro into a prep countdown, then the first siege
+		changePhase("prep");
 
 		skipText.gameObject.SetActive (false);
 
@@ -1166,8 +1204,32 @@ public class GameController : MonoBehaviour {
 		Scenes.Load ("ResultsScreen", "result", "victory");
 	}
 
+	// Standard game: holds the prep countdown while the tutorial is still being worked through
+	private bool tutorialHoldsPrep() {
+		return gameMode == "story" && tutorialPlay == 1 && tutorialStep < TutorialFinalStep && itemsCrafted < 2;
+	}
+
+	private void startNextEndlessWave() {
+		SpawnMap.buildWave(timer);
+		noMoreEnemySpawns = false;
+		nextSpawn = SpawnMap.getNextSpawn ();
+		if (nextSpawn == null) {
+			noMoreEnemySpawns = true;
+		}
+	}
+
 	IEnumerator CheckNightEnd() {
 		if (noMoreEnemySpawns && !playerCon.isDead && enemies.Count == 0) {
+			if (gameMode == "endless") {
+				//Endless: no downtime. After a short (unannounced) break the next, harder wave starts.
+				//buildWave schedules its first group WaveLeadTime after it's built.
+				yield return new WaitForSeconds (Mathf.Max (0f, endlessWaveBreak - SpawnMap.WaveLeadTime));
+				if (!playerCon.isDead && !isGameOver) {
+					startNextEndlessWave ();
+				}
+				StartCoroutine ("CheckNightEnd");
+				yield break;
+			}
 			yield return new WaitForSeconds (4.0f);
 			changePhase ("downtime");
 			yield break;

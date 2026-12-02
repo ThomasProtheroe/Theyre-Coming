@@ -117,6 +117,11 @@ public class PlayerController : MonoBehaviour {
 		health = maxHealth;
 		woundState = 0;
 		stamina = maxStamina / 2;
+		if (!gameCon.usesStamina ()) {
+			//Endless: no stamina system. Full stamina (no slowdown), nothing costs any, bar hidden.
+			stamina = maxStamina;
+			staminaBar.SetActive (false);
+		}
 		updateStaminaBar ();
 		currentSpeed = playerSpeed;
 		isTargetable = true;
@@ -389,6 +394,9 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	public void decreaseStamina(float exhaustion) {
+		if (!gameCon.usesStamina ()) {
+			return;
+		}
 		stamina = stamina - exhaustion;
 		if (stamina < 0) {
 			stamina = 0;
@@ -890,7 +898,7 @@ public class PlayerController : MonoBehaviour {
 		} else {
 			itemSlot1.gameObject.SetActive(true);
 			itemSlot2.gameObject.SetActive(true);
-			staminaBar.SetActive (true);
+			staminaBar.SetActive (gameCon.usesStamina ());
 		}
 	}
 

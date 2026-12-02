@@ -30,7 +30,7 @@ public static class CinematicMap {
 		map = new Queue<Cinematic> ();
 
 		map.Enqueue (new Cinematic("prep", 25.0f, new Dialog[] { new Dialog("\nDoesn't look like Grandpa is home. I hope he's OK...", null, 6.0f) }));
-		map.Enqueue (new Cinematic("prep", 60.0f, null, 1));
+		// (the front door battering sound is now played by GameController relative to the end of prep)
 		map.Enqueue (new Cinematic("siege", 250.0f, new Dialog[] { new Dialog("\nThey just keep coming... How am I supposed to get out of this alive?", null, 6.0f) }));
 		map.Enqueue (new Cinematic("siege", 525.0f, new Dialog[] { new Dialog("\nThat's weird, I don't hear many more of them outside. Are they finally letting up?", null, 5.0f) }));
 		map.Enqueue (new Cinematic("siege", 535.0f, new Dialog[] { new Dialog("\nFIOOOOONNNNNNAAAAAA!", "boss", 5.0f) }));
