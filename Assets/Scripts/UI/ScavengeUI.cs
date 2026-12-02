@@ -153,11 +153,15 @@ public class ScavengeUI : MonoBehaviour {
 		gameCon.miscFadeOut (0.02f);
 		yield return new WaitForSeconds (1.5f);
 
-		List<GameObject> loot = ScavengeTable.roll (location);
+		List<ScavengeEntry> loot = ScavengeTable.roll (location);
 		float x = door.transform.position.x - LootOffset;
-		foreach (GameObject prefab in loot) {
-			Item.spawnResting (prefab, x);
-			x -= LootSpacing;
+		foreach (ScavengeEntry find in loot) {
+			if (find.prefab != null) {
+				Item.spawnResting (find.prefab, x);
+				x -= LootSpacing;
+			} else {
+				applySupply (find);
+			}
 		}
 
 		playerCon.showPlayer ();
@@ -166,33 +170,63 @@ public class ScavengeUI : MonoBehaviour {
 		showResults (location, loot);
 	}
 
-	void showResults (ScavengeLocation location, List<GameObject> loot) {
+	// Supplies take effect immediately instead of being dropped as items
+	void applySupply (ScavengeEntry find) {
+		if (find.supply == "FirstAid") {
+			FirstAidStation station = Object.FindFirstObjectByType<FirstAidStation> ();
+			if (station != null) station.restock (find.amount);
+		} else {
+			Debug.LogWarning ("Scavenging: unknown supply '" + find.supply + "'");
+		}
+	}
+
+	void supplyDisplay (ScavengeEntry find, out string name, out Sprite icon) {
+		icon = null;
+		name = find.supply;
+		if (find.supply == "FirstAid") {
+			name = "First Aid Supplies (restocked)";
+			FirstAidStation station = Object.FindFirstObjectByType<FirstAidStation> ();
+			if (station != null) icon = station.getStationSprite ();
+		}
+	}
+
+	void showResults (ScavengeLocation location, List<ScavengeEntry> loot) {
 		state = State.Results;
 		openedFrame = Time.frameCount;
 		resultsTitle.text = location.name;
 
 		foreach (Transform child in resultsList) Destroy (child.gameObject);
-		var counts = new Dictionary<GameObject, int> ();
-		var order = new List<GameObject> ();
-		foreach (GameObject prefab in loot) {
-			if (!counts.ContainsKey (prefab)) { counts[prefab] = 0; order.Add (prefab); }
-			counts[prefab]++;
+		// group identical finds (same item prefab, or same supply)
+		var counts = new Dictionary<string, int> ();
+		var order = new List<ScavengeEntry> ();
+		foreach (ScavengeEntry find in loot) {
+			string key = find.prefab != null ? "item:" + find.prefab.GetInstanceID () : "supply:" + find.supply;
+			if (!counts.ContainsKey (key)) { counts[key] = 0; order.Add (find); }
+			counts[key]++;
 		}
-		foreach (GameObject prefab in order) {
-			Item item = prefab.GetComponent<Item> ();
+		foreach (ScavengeEntry find in order) {
+			string key = find.prefab != null ? "item:" + find.prefab.GetInstanceID () : "supply:" + find.supply;
+			string name;
+			Sprite sprite;
+			if (find.prefab != null) {
+				Item item = find.prefab.GetComponent<Item> ();
+				name = !string.IsNullOrEmpty (item.itemName) ? item.itemName : item.type;
+				sprite = item.getDisplaySprite ();
+			} else {
+				supplyDisplay (find, out name, out sprite);
+			}
 			GameObject row = ui ("Loot", resultsList);
 			LayoutElement le = row.AddComponent<LayoutElement> ();
 			le.preferredHeight = 40f;
 			le.minHeight = 40f;
 			Image icon = ui ("Icon", row.transform).AddComponent<Image> ();
 			place (icon.rectTransform, new Vector2 (0f, 0.5f), new Vector2 (12f, 0f), new Vector2 (34f, 34f), new Vector2 (0f, 0.5f));
-			setSprite (icon, item.getDisplaySprite ());
+			setSprite (icon, sprite);
 			Text label = text ("Name", row.transform, style.bodyFont, 20, Color.white, TextAnchor.MiddleLeft);
 			stretch (label.rectTransform, Vector2.zero, Vector2.one, new Vector2 (58f, 0f), new Vector2 (-12f, 0f));
-			string name = !string.IsNullOrEmpty (item.itemName) ? item.itemName : item.type;
-			label.text = counts[prefab] > 1 ? name + "  x" + counts[prefab] : name;
+			label.text = counts[key] > 1 ? name + "  x" + counts[key] : name;
 		}
-		resultsWindowRect.sizeDelta = new Vector2 (520f, 176f + order.Count * 44f);
+		resultsWindowRect.sizeDelta = new Vector2 (600f, 176f + order.Count * 44f);
 
 		root.SetActive (true);
 		dim.enabled = false;   // leave the dropped items visible behind the panel
@@ -266,7 +300,7 @@ public class ScavengeUI : MonoBehaviour {
 		// --- results
 		resultsWindow = ui ("Results", root.transform);
 		resultsWindowRect = (RectTransform)resultsWindow.transform;
-		place (resultsWindowRect, new Vector2 (0.5f, 0.5f), Vector2.zero, new Vector2 (520f, 220f), new Vector2 (0.5f, 0.5f));
+		place (resultsWindowRect, new Vector2 (0.5f, 0.5f), Vector2.zero, new Vector2 (600f, 220f), new Vector2 (0.5f, 0.5f));
 		bluePanel (resultsWindow.AddComponent<Image> (), style.frameSprite);
 
 		resultsTitle = text ("Title", resultsWindow.transform, style.titleFont, 28, Color.white, TextAnchor.MiddleCenter);

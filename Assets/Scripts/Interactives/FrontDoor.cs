@@ -34,13 +34,8 @@ public class FrontDoor : Interactive {
 		Invoke ("enableWarning", 5.0f);
 	}
 
-	void OnTriggerEnter2D(Collider2D other) {
-		if (!warningPlayed && other.tag == "Player") {
-			Dialog warningDialog = new Dialog (warningString, null, 5.0f);
-			gameCon.showDialog (warningDialog);
-			warningPlayed = true;
-		}
-	}
+	// (The "streets are crawling" warning used to play when walking near the door; it now plays
+	// only when the door is used during a siege, see OpenScavenge.)
 
 	public void interact() {
 		OpenScavenge ();
@@ -55,6 +50,9 @@ public class FrontDoor : Interactive {
 		if (canScavenge ()) {
 			ScavengeUI.openFor (this);
 		} else {
+			if (gameCon.getPhase () == "siege") {
+				gameCon.showDialog (new Dialog (warningString, null, 5.0f));
+			}
 			finishUse ();
 		}
 	}

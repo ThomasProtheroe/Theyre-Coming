@@ -31,6 +31,7 @@ ITEM,Department Store,Items/Lighter,0.23,0
 ITEM,Department Store,Weapons/CurtainRod,0.2,0
 ITEM,Department Store,Items/Doormat,0.23,0
 ITEM,Department Store,Items/RubberGloves,0.2,0
+SUPPLY,Department Store,FirstAid,0.15,2
 LOCATION,Sporting Goods,Bats, balls, weights and camping gear
 ITEM,Sporting Goods,Weapons/BaseballBat,0.35,0
 ITEM,Sporting Goods,Throwables/Baseball,0.45,0

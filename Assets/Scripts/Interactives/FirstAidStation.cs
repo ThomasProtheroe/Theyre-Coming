@@ -104,6 +104,16 @@ public class FirstAidStation : Interactive {
 		}
 	}
 
+	// Scavenged first aid supplies: add health to the station, up to its capacity
+	public void restock(int amount) {
+		healthRemaining = Mathf.Min (capacity, healthRemaining + amount);
+	}
+
+	public Sprite getStationSprite() {
+		SpriteRenderer r = GetComponent<SpriteRenderer> ();
+		return r != null ? r.sprite : null;
+	}
+
 	public int getStaminaCost() {
 		return Constants.STAMINA_COST_FIRSTAID;
 	}

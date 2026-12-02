@@ -6,6 +6,10 @@ using UnityEngine;
 //
 //   LOCATION,<name>,<description shown in the menu>
 //   ITEM,<location>,<prefab path under Resources/Prefabs>,<chance 0-1>,<guaranteed copies>
+//   SUPPLY,<location>,<supply id>,<chance 0-1>,<amount>
+//
+// SUPPLY rows aren't items: they take effect immediately when found (FirstAid restocks the first
+// aid station by <amount> health). They count towards the items found per trip.
 //
 // A row with guaranteed copies always gives them; otherwise it rolls once at its chance. List an
 // item more than once for extra rolls. Rows for the "Everywhere" location are added to every
@@ -18,7 +22,9 @@ public class ScavengeLocation {
 
 public class ScavengeEntry {
 	public string prefabPath;
-	public GameObject prefab;
+	public GameObject prefab;     // null for supplies
+	public string supply;         // e.g. "FirstAid"; null for items
+	public int amount;            // supplies: how much they restock
 	public float chance;
 	public int guaranteed;
 }
@@ -41,6 +47,16 @@ public static class ScavengeTable {
 				var loc = new ScavengeLocation { name = c[1].Trim (), description = c.Length > 2 ? string.Join (",", c, 2, c.Length - 2).Trim () : "" };
 				byName[loc.name] = loc;
 				locations.Add (loc);
+			} else if (c[0] == "SUPPLY" && c.Length >= 4) {
+				ScavengeLocation loc;
+				if (!byName.TryGetValue (c[1].Trim (), out loc)) {
+					Debug.LogWarning ("ScavengeMaster.csv: supply for unknown location '" + c[1] + "' (declare the LOCATION first)");
+					continue;
+				}
+				var e = new ScavengeEntry { supply = c[2].Trim (), amount = 1 };
+				float.TryParse (c[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out e.chance);
+				if (c.Length > 4) int.TryParse (c[4], out e.amount);
+				loc.entries.Add (e);
 			} else if (c[0] == "ITEM" && c.Length >= 4) {
 				ScavengeLocation loc;
 				if (!byName.TryGetValue (c[1].Trim (), out loc)) {
@@ -65,19 +81,19 @@ public static class ScavengeTable {
 		return locations.FindAll (l => l.name != Everywhere);
 	}
 
-	// Roll one trip's loot: item prefabs, between MinLoot and MaxLoot of them.
-	public static List<GameObject> roll (ScavengeLocation location) {
+	// Roll one trip's finds (items and supplies), between MinLoot and MaxLoot of them.
+	public static List<ScavengeEntry> roll (ScavengeLocation location) {
 		var pool = new List<ScavengeEntry> (location.entries);
 		ScavengeLocation shared = locations.Find (l => l.name == Everywhere);
 		if (shared != null && shared != location) pool.AddRange (shared.entries);
 
-		var guaranteed = new List<GameObject> ();
-		var rolled = new List<GameObject> ();
+		var guaranteed = new List<ScavengeEntry> ();
+		var rolled = new List<ScavengeEntry> ();
 		foreach (ScavengeEntry e in pool) {
 			if (e.guaranteed > 0) {
-				for (int i = 0; i < e.guaranteed; i++) guaranteed.Add (e.prefab);
+				for (int i = 0; i < e.guaranteed; i++) guaranteed.Add (e);
 			} else if (Random.value < e.chance) {
-				rolled.Add (e.prefab);
+				rolled.Add (e);
 			}
 		}
 
@@ -86,7 +102,7 @@ public static class ScavengeTable {
 		while (rolled.Count > room) {
 			rolled.RemoveAt (Random.Range (0, rolled.Count));
 		}
-		var loot = new List<GameObject> (guaranteed);
+		var loot = new List<ScavengeEntry> (guaranteed);
 		loot.AddRange (rolled);
 		if (loot.Count > MaxLoot) loot.RemoveRange (MaxLoot, loot.Count - MaxLoot);
 
@@ -97,7 +113,7 @@ public static class ScavengeTable {
 			float r = Random.value * total;
 			foreach (ScavengeEntry e in pool) {
 				r -= Mathf.Max (e.chance, 0.001f);
-				if (r <= 0f) { loot.Add (e.prefab); break; }
+				if (r <= 0f) { loot.Add (e); break; }
 			}
 		}
 		return loot;
