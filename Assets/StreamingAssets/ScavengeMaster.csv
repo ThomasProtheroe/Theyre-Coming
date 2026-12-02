@@ -1,0 +1,48 @@
+LOCATION,Hardware Store,Tape, tools and building supplies
+ITEM,Hardware Store,Items/DuctTape,1,1
+ITEM,Hardware Store,Items/DuctTape,0.7,0
+ITEM,Hardware Store,Items/DuctTape,0.45,0
+ITEM,Hardware Store,Weapons/Shovel,0.17,0
+ITEM,Hardware Store,Weapons/Plunger,0.22,0
+ITEM,Hardware Store,Weapons/Scissors,0.19,0
+ITEM,Hardware Store,Weapons/MetalPipe,0.17,0
+ITEM,Hardware Store,Items/Nails,0.25,0
+ITEM,Hardware Store,Items/Brick,0.25,0
+ITEM,Hardware Store,Items/Lighter,0.19,0
+ITEM,Hardware Store,Items/Bleach,0.14,0
+ITEM,Hardware Store,Items/RubberGloves,0.19,0
+ITEM,Hardware Store,Weapons/Broom,0.17,0
+ITEM,Hardware Store,Items/GasCan,0.06,0
+ITEM,Hardware Store,Items/LighterFluid,0.07,0
+ITEM,Hardware Store,Traps/IndustrialFan,0.03,0
+LOCATION,Department Store,Toys, kitchen goods and household supplies
+ITEM,Department Store,Traps/RemoteCar,0.07,0
+ITEM,Department Store,Items/SquirtGun,0.2,0
+ITEM,Department Store,Items/SuperSoaker,0.08,0
+ITEM,Department Store,Items/ReaperHotSauce,0.13,0
+ITEM,Department Store,Items/Bleach,0.16,0
+ITEM,Department Store,Items/Hairspray,0.16,0
+ITEM,Department Store,Weapons/KitchenKnife,0.23,0
+ITEM,Department Store,Weapons/Cleaver,0.13,0
+ITEM,Department Store,Items/Blender,0.1,0
+ITEM,Department Store,Weapons/Scissors,0.2,0
+ITEM,Department Store,Items/DuctTape,0.26,0
+ITEM,Department Store,Items/Lighter,0.23,0
+ITEM,Department Store,Weapons/CurtainRod,0.2,0
+ITEM,Department Store,Items/Doormat,0.23,0
+ITEM,Department Store,Items/RubberGloves,0.2,0
+LOCATION,Sporting Goods,Bats, balls, weights and camping gear
+ITEM,Sporting Goods,Weapons/BaseballBat,0.35,0
+ITEM,Sporting Goods,Throwables/Baseball,0.45,0
+ITEM,Sporting Goods,Weapons/SurvivalKnife,0.1,0
+ITEM,Sporting Goods,Items/Dumbell,0.3,0
+ITEM,Sporting Goods,Weapons/TapedCestus,0.1,0
+ITEM,Sporting Goods,Items/LighterFluid,0.15,0
+ITEM,Sporting Goods,Items/Lighter,0.25,0
+ITEM,Sporting Goods,Items/GasCan,0.08,0
+LOCATION,Everywhere,Added to every location
+ITEM,Everywhere,Items/DuctTape,0.19,0
+ITEM,Everywhere,Items/Firework,0.08,0
+ITEM,Everywhere,Weapons/GlassBottle,0.26,0
+ITEM,Everywhere,Items/CardboardBox,0.22,0
+ITEM,Everywhere,Items/Rag,0.19,0

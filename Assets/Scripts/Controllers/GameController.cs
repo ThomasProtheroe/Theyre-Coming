@@ -240,6 +240,8 @@ public class GameController : MonoBehaviour {
 
 		//In-game recipe book, opened from the pause menu (built at runtime)
 		gameObject.AddComponent<RecipeBookUI> ();
+		//Front door scavenging menu (standard game, downtime)
+		gameObject.AddComponent<ScavengeUI> ();
 
 		timer = 0.0f;
 		timerRunning = true;
@@ -330,7 +332,7 @@ public class GameController : MonoBehaviour {
 		}
 
 		//Pause Menu (if the recipe book is open, Escape just returns from it to the pause menu)
-		if (Input.GetKeyDown ("escape") && !RecipeBookUI.isOpenOrJustClosed ()) {
+		if (Input.GetKeyDown ("escape") && !RecipeBookUI.isOpenOrJustClosed () && !ScavengeUI.isOpenOrJustClosed ()) {
 			if (isPaused) {
 				unpauseGame ();
 			} else {

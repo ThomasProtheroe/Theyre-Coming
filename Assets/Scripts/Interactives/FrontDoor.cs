@@ -29,6 +29,7 @@ public class FrontDoor : Interactive {
 	void Start() {
 		originalPosition = transform.localPosition;
 		gameCon = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
+		playerCon = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
 		warningString = "The streets outside are crawling with those things. I won't last 2 minutes out there...";
 		Invoke ("enableWarning", 5.0f);
 	}
@@ -45,11 +46,26 @@ public class FrontDoor : Interactive {
 		OpenScavenge ();
 	}
 
-	private void OpenScavenge() {
+	//Scavenging: standard game, downtime only
+	private bool canScavenge() {
+		return gameCon.getGameMode () == "story" && gameCon.getPhase () == "downtime";
 	}
+
+	private void OpenScavenge() {
+		if (canScavenge ()) {
+			ScavengeUI.openFor (this);
+		} else {
+			finishUse ();
+		}
+	}
+
+	//PlayerController marks the player busy before interact(); release them when done
+	public void finishUse() {
+		playerCon.isBusy = false;
+	}
+
 	override public void updateHighlightColor() {
-		string phase = gameCon.getPhase();
-		if (phase == "downtime") {
+		if (canScavenge ()) {
 			GetComponent<SpriteOutline> ().color = positiveColor;
 		} else {
 			GetComponent<SpriteOutline> ().color = negativeColor;

@@ -310,6 +310,14 @@ public class Item : Interactive {
 		onDrop ();
 	}
 
+	// Spawn a fresh copy of an item prefab lying on the floor at x, as placed items do
+	public static GameObject spawnResting(GameObject prefab, float x) {
+		Item item = prefab.GetComponent<Item> ();
+		float y = item != null ? item.restingHeight : prefab.transform.position.y;
+		float rotation = item != null ? item.restingRotation : 0f;
+		return Instantiate (prefab, new Vector3 (x, y, prefab.transform.position.z), Quaternion.Euler (0f, 0f, rotation));
+	}
+
 	public void moveToResting() {
 		transform.position = new Vector2 (transform.position.x, restingHeight);
 		transform.eulerAngles = new Vector3 (0, 0, restingRotation);

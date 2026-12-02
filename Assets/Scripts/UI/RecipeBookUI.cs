@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using static BlueUI;
 
 // In-game recipe book: a list of every item the player has crafted, with its sprite, description
 // and all the combinations that make it.
@@ -73,9 +74,6 @@ public class RecipeBookUI : MonoBehaviour {
 	// Blue-panel palette: white text, yellow for the highlighted entry (as the pause menu's hover)
 	static readonly Color RowColor = new Color (0f, 0f, 0f, 0.12f);
 	static readonly Color RowSelectedColor = new Color (1f, 1f, 1f, 0.12f);
-	static readonly Color HighlightText = Color.yellow;
-	static readonly Color MutedText = new Color (0.78f, 0.82f, 1f, 1f);
-	static readonly Color InsetColor = new Color (0f, 0f, 0f, 0.18f);
 
 	// ------------------------------------------------------------------ lifecycle
 
@@ -577,57 +575,5 @@ public class RecipeBookUI : MonoBehaviour {
 		scroll.viewport = (RectTransform)viewport.transform;
 		scroll.content = content;
 		return scroll;
-	}
-
-	// The game's blue 9-sliced panel look
-	static void bluePanel (Image image, Sprite sprite) {
-		if (sprite != null) {
-			image.sprite = sprite;
-			image.type = Image.Type.Sliced;
-			image.color = Color.white;
-		} else {
-			image.color = new Color (0.16f, 0.16f, 0.5f, 0.97f);
-		}
-	}
-
-	static GameObject ui (string name, Transform parent) {
-		GameObject go = new GameObject (name, typeof (RectTransform));
-		go.transform.SetParent (parent, false);
-		go.layer = 5;   // UI
-		return go;
-	}
-
-	static Text text (string name, Transform parent, Font font, int size, Color color, TextAnchor anchor) {
-		Text t = ui (name, parent).AddComponent<Text> ();
-		t.font = font;
-		t.fontSize = size;
-		t.color = color;
-		t.alignment = anchor;
-		t.horizontalOverflow = HorizontalWrapMode.Overflow;
-		t.verticalOverflow = VerticalWrapMode.Overflow;
-		t.raycastTarget = false;
-		return t;
-	}
-
-	static void setSprite (Image image, Sprite sprite) {
-		image.sprite = sprite;
-		image.preserveAspect = true;
-		image.enabled = sprite != null;
-		image.raycastTarget = false;
-	}
-
-	static void stretch (RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax) {
-		rt.anchorMin = anchorMin;
-		rt.anchorMax = anchorMax;
-		rt.offsetMin = offsetMin;
-		rt.offsetMax = offsetMax;
-	}
-
-	static void place (RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size, Vector2 pivot) {
-		rt.anchorMin = anchor;
-		rt.anchorMax = anchor;
-		rt.pivot = pivot;
-		rt.anchoredPosition = position;
-		rt.sizeDelta = size;
 	}
 }
