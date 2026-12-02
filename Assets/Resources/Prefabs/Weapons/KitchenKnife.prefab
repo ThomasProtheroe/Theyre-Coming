@@ -359,6 +359,7 @@ MonoBehaviour:
   throwDirection: 0
   tier: 4
   type: KitchenKnife
+  keepInStory: 1
   itemName: Kitchen Knife
   description: For pros.
   staticBreak: 0

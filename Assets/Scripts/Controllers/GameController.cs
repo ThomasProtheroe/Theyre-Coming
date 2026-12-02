@@ -129,6 +129,53 @@ public class GameController : MonoBehaviour {
 			tutorialStep = 1;
 			PlayerPrefs.SetInt("tutorialPlay", 0);
 		}
+
+		//Standard game: strip the house down to the items marked keepInStory (runs before any item's Start)
+		if (getGameMode () == "story") {
+			removeUnkeptItems ();
+		}
+	}
+
+	// Removes every item placed in the scene that isn't marked keepInStory, except ones the game
+	// depends on: tutorial items, the garage key and the items that can hide it, anything the player
+	// holds, and anything that contains a kept item (destroying it would destroy that item too).
+	private void removeUnkeptItems() {
+		Item[] items = UnityEngine.Object.FindObjectsByType<Item> (FindObjectsInactive.Include, FindObjectsSortMode.None);
+		HashSet<Item> keep = new HashSet<Item> ();
+		foreach (Item item in items) {
+			if (item.keepInStory || item.tutorialPanel != null || item.GetComponentInParent<PlayerController> (true) != null) {
+				keep.Add (item);
+			}
+		}
+		foreach (KeySpawn spawn in UnityEngine.Object.FindObjectsByType<KeySpawn> (FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+			Item host = spawn.GetComponentInParent<Item> (true);
+			if (host != null) keep.Add (host);
+			if (spawn.garageKey != null) {
+				Item key = spawn.garageKey.GetComponent<Item> ();
+				if (key != null) keep.Add (key);
+			}
+		}
+
+		int removed = 0;
+		foreach (Item item in items) {
+			if (item == null || keep.Contains (item) || !item.gameObject.scene.IsValid ()) {
+				continue;
+			}
+			bool holdsKeptItem = false;
+			foreach (Item child in item.GetComponentsInChildren<Item> (true)) {
+				if (child != item && keep.Contains (child)) {
+					holdsKeptItem = true;
+					break;
+				}
+			}
+			if (holdsKeptItem) {
+				continue;
+			}
+			item.gameObject.SetActive (false);   //inactive right away, so its Start never runs
+			Destroy (item.gameObject);
+			removed++;
+		}
+		Debug.Log ("Story mode: removed " + removed + " of " + items.Length + " placed items (keepInStory)");
 	}
 
 	public string getGameMode() {

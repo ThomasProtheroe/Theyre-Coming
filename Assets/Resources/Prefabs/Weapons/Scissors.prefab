@@ -206,6 +206,7 @@ MonoBehaviour:
   throwDirection: 0
   tier: 5
   type: Scissors
+  keepInStory: 1
   itemName: Scissors
   description: Not the safety kind.
   staticBreak: 0

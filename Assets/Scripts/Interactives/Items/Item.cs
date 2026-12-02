@@ -36,6 +36,8 @@ public class Item : Interactive {
 	public int throwDirection = 0;
 	public int tier = -1;
 	public string type;
+	[Tooltip("Standard game: placed copies of this item stay in the house when the level loads. Unticked ones are removed, so players have to scavenge for them. (Endless and the dev sandbox keep everything.)")]
+	public bool keepInStory;
 	public string itemName;
 	public string description;
 	public bool staticBreak = false;

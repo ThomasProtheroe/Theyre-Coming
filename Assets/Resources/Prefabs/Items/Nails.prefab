@@ -188,6 +188,7 @@ MonoBehaviour:
   throwDirection: 0
   tier: 4
   type: Nails
+  keepInStory: 1
   itemName: Nails
   description: +2 to Lethality.
   staticBreak: 0

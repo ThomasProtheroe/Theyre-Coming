@@ -193,6 +193,7 @@ MonoBehaviour:
   throwDirection: 0
   tier: 5
   type: GlassBottle
+  keepInStory: 1
   itemName: Glass Bottle
   description: Sadly it's empty.
   staticBreak: 0

@@ -218,6 +218,7 @@ MonoBehaviour:
   throwDirection: 0
   tier: -1
   type: Doormat
+  keepInStory: 1
   itemName: Doormat
   description: 
   staticBreak: 0

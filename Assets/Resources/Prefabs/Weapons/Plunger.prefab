@@ -236,6 +236,7 @@ MonoBehaviour:
   throwDirection: 0
   tier: 5
   type: Plunger
+  keepInStory: 1
   itemName: Plunger
   description: Ewwwww.
   staticBreak: 0

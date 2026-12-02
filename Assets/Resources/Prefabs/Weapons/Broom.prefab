@@ -236,6 +236,7 @@ MonoBehaviour:
   throwDirection: 0
   tier: 5
   type: Broom
+  keepInStory: 1
   itemName: Broom
   description: Chim chiminey!
   staticBreak: 0
