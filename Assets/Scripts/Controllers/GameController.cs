@@ -52,6 +52,9 @@ public class GameController : MonoBehaviour {
 	// Tutorial: the prep countdown holds until its last step ("Now you're armed..."), or until the
 	// player has crafted twice (in case they made something other than the spear)
 	private const int TutorialFinalStep = 4;
+	// Standard game: the victory screen stays off until the story ending exists. Killing Gramps on the
+	// boss night then just leads into downtime and the next night, like any other night.
+	private const bool StoryVictoryEnabled = false;
 	// Standard game: story dialog for the current night's siege, timed from its wave (see scheduleNightCues)
 	private List<Cinematic> nightCues = new List<Cinematic> ();
 
@@ -270,7 +273,9 @@ public class GameController : MonoBehaviour {
 			changePhase("siege");
 		}
 
-		StartCoroutine ("CheckVictory");
+		if (gameMode != "story" || StoryVictoryEnabled) {
+			StartCoroutine ("CheckVictory");
+		}
 	}
 	
 	// Update is called once per frame
@@ -1327,7 +1332,7 @@ public class GameController : MonoBehaviour {
 				StartCoroutine ("CheckNightEnd");
 				yield break;
 			}
-			if (bossKilled) {
+			if (bossKilled && (gameMode != "story" || StoryVictoryEnabled)) {
 				//Boss night cleared: CheckVictory ends the game, no downtime
 				yield break;
 			}
