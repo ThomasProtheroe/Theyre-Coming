@@ -94,8 +94,10 @@ public class FirstAidStation : Interactive {
 
 	public bool canUse() {
 		string phase = gameCon.getPhase ();
+		//Downtime only, except in endless (which has no downtime): usable any time there
+		bool phaseAllows = phase == "downtime" || gameCon.getGameMode () == "endless";
 
-		if (healthRemaining > 0 && (int)playerCon.stamina >= getStaminaCost() && phase == "downtime" && playerCon.health < playerCon.maxHealth) {
+		if (healthRemaining > 0 && (int)playerCon.stamina >= getStaminaCost() && phaseAllows && playerCon.health < playerCon.maxHealth) {
 			return true;
 		} else {
 			return false;

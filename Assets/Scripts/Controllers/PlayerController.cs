@@ -1036,8 +1036,8 @@ public class PlayerController : MonoBehaviour {
 			beingCrafted = null;
 			gameCon.countItemCraft ();
 
-			//Make the item "shoddy" if crafted during the siege phase
-			if (gameCon.getPhase() == "siege") {
+			//Make the item "shoddy" if crafted during the siege phase (not in endless, which is always a siege)
+			if (gameCon.getPhase() == "siege" && gameCon.getGameMode () != "endless") {
 				itemCon.makeShoddy();
 			}
 
