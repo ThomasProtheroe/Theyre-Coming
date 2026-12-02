@@ -331,7 +331,7 @@ public class RecipeBookUI : MonoBehaviour {
 		string description = string.IsNullOrEmpty (item.description) ? "" : item.description.Replace ("\\n", "\n");
 		detailDesc.text = description;
 
-		combosLabel.text = e.recipes.Count == 1 ? "Made from" : "Made from (" + e.recipes.Count + " ways)";
+		combosLabel.text = "Ingredients";
 		foreach (Transform child in combosContent) Destroy (child.gameObject);
 		foreach (Recipe r in e.recipes) {
 			comboRow (r);
