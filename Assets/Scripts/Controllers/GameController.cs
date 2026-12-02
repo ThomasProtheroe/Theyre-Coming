@@ -174,6 +174,9 @@ public class GameController : MonoBehaviour {
 
 		spawnGarageKey ();
 
+		//In-game recipe book (Tab), built at runtime
+		gameObject.AddComponent<RecipeBookUI> ();
+
 		timer = 0.0f;
 		timerRunning = true;
 		Time.timeScale = 1.0f;
@@ -251,8 +254,8 @@ public class GameController : MonoBehaviour {
 			}
 		}
 
-		//Pause Menu
-		if (Input.GetKeyDown ("escape")) {
+		//Pause Menu (Escape closes the recipe book instead, if it's open)
+		if (Input.GetKeyDown ("escape") && !RecipeBookUI.isOpenOrJustClosed ()) {
 			if (isPaused) {
 				unpauseGame ();
 			} else {
@@ -284,6 +287,10 @@ public class GameController : MonoBehaviour {
 				newMysteryButton.drop ();
 			}
 		}
+	}
+
+	public bool isGameOverState() {
+		return isGameOver;
 	}
 
 	public void pauseGame() {

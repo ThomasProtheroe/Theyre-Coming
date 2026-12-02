@@ -485,9 +485,11 @@ public class Item : Interactive {
 	public Sprite getDisplaySprite() {
 		if (displaySprite != null) {
 			return displaySprite;
-		} 
+		}
 
-		return sprite.sprite;
+		// sprite is set in Start(); fall back for prefabs that were never spawned (recipe book)
+		SpriteRenderer renderer = sprite != null ? sprite : GetComponent<SpriteRenderer> ();
+		return renderer != null ? renderer.sprite : null;
 	}
 
 	public void hideItem() {

@@ -84,6 +84,8 @@ public class PlayerController : MonoBehaviour {
 
 	//Player input storage
 	private bool cinematicControl;
+	// Set while a full-screen menu (e.g. the recipe book) is open: all player input reads as nothing
+	public bool inputBlocked;
 	[HideInInspector]
 	public float moveInput;
 	[HideInInspector]
@@ -129,7 +131,9 @@ public class PlayerController : MonoBehaviour {
 
 	// Update is called once per frame
 	void Update () {
-		if (!cinematicControl) {
+		if (inputBlocked) {
+			clearPlayerInput ();
+		} else if (!cinematicControl) {
 			getPlayerInput ();
 		}
 
@@ -202,6 +206,19 @@ public class PlayerController : MonoBehaviour {
 		interactInput = Input.GetButtonDown ("interact");
 		swapInput = Input.GetButtonDown ("swap");
 		dropInput = Input.GetButtonDown ("drop");
+	}
+
+	void clearPlayerInput() {
+		moveInput = 0f;
+		verticalInput = 0f;
+		useInput = false;
+		interactInput = false;
+		swapInput = false;
+		dropInput = false;
+	}
+
+	public bool isInCinematic() {
+		return cinematicControl;
 	}
 
 	void checkPlayerInput() {
@@ -971,6 +988,11 @@ public class PlayerController : MonoBehaviour {
 		//If crafting is successful
 		if (beingCrafted) {
 			Item prodItem = beingCrafted.GetComponent<Item> ();
+
+			//Record the combination for the recipe book
+			if (RecipeBook.markDiscovered (closestItem.type, equippedItem.type)) {
+				RecipeBookUI.notifyDiscovered (prodItem);
+			}
 
 			isBusy = true;
 			isCrafting = true;

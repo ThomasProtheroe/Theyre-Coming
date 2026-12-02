@@ -1,0 +1,569 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+// In-game recipe book: a list of every item the player has crafted, with its sprite, description
+// and all the combinations that make it.
+//
+//   Tab (or controller Back)  open / close        W/S or Up/Down  browse        Esc  close
+//
+// Built entirely at runtime (GameController adds it), styled from the scene's DescriptionPanel so
+// it shares fonts, tier colours and status icons. Discoveries live in RecipeBook (PlayerPrefs).
+public class RecipeBookUI : MonoBehaviour {
+
+	class Entry {
+		public GameObject prefab;
+		public Item item;
+		public string name;
+		public List<Recipe> recipes = new List<Recipe> ();
+	}
+
+	static RecipeBookUI instance;
+	static bool open;
+	static int closedFrame = -1;
+
+	// GameController checks this so Escape closes the book instead of also opening the pause menu
+	public static bool isOpenOrJustClosed() {
+		return open || Time.frameCount == closedFrame;
+	}
+
+	public static void notifyDiscovered(Item product) {
+		if (instance != null && product != null) {
+			instance.showToast ("New recipe: " + instance.displayName (product) + "   (Tab: Recipe Book)");
+		}
+	}
+
+	const float RowHeight = 40f, RowSpacing = 4f;
+	static readonly string[] IngredientFolders = { "Items", "Weapons", "RangedWeapons", "Throwables", "Traps", "Keys", "Projectiles" };
+
+	GameController gameCon;
+	PlayerController playerCon;
+	SoundController soundCon;
+
+	Font titleFont, bodyFont;
+	Color[] tierColors = new Color[0];
+	Sprite[] tierSprites = new Sprite[0];
+	Color defaultNameColor = Color.white;
+	readonly Dictionary<string, Sprite> statusSprites = new Dictionary<string, Sprite> ();
+
+	readonly List<Entry> allEntries = new List<Entry> ();
+	readonly List<Entry> shown = new List<Entry> ();
+	readonly List<Image> rowBackgrounds = new List<Image> ();
+	readonly Dictionary<string, Item> typeLookup = new Dictionary<string, Item> ();
+	Entry selectedEntry;
+	int selected;
+
+	GameObject root;
+	RectTransform listContent, combosContent;
+	ScrollRect listScroll;
+	Text countText, emptyText, detailName, detailDesc, combosLabel, toastText;
+	Image detailIcon, detailTier;
+	RectTransform statusRow;
+	GameObject detailPanel;
+	float toastTimer;
+
+	float savedTimeScale = 1f;
+	CursorLockMode savedLock;
+
+	static readonly Color RowColor = new Color (1f, 1f, 1f, 0.04f);
+	static readonly Color RowSelectedColor = new Color (0.75f, 0.12f, 0.08f, 0.55f);
+	static readonly Color MutedText = new Color (0.62f, 0.6f, 0.66f, 1f);
+
+	// ------------------------------------------------------------------ lifecycle
+
+	void Start () {
+		instance = this;
+		gameCon = GetComponent<GameController> ();
+		GameObject player = GameObject.FindGameObjectWithTag ("Player");
+		playerCon = player != null ? player.GetComponent<PlayerController> () : null;
+		GameObject sc = GameObject.FindGameObjectWithTag ("SoundController");
+		soundCon = sc != null ? sc.GetComponent<SoundController> () : null;
+
+		readStyle ();
+		buildEntries ();
+		buildUI ();
+		root.SetActive (false);
+	}
+
+	void OnDestroy () {
+		if (instance == this) {
+			instance = null;
+			open = false;
+		}
+	}
+
+	void Update () {
+		bool toggle = Input.GetKeyDown (KeyCode.Tab) || Input.GetKeyDown (KeyCode.JoystickButton6);
+		if (open) {
+			if (toggle || Input.GetKeyDown (KeyCode.Escape)) {
+				close ();
+			} else if (Input.GetKeyDown (KeyCode.W) || Input.GetKeyDown (KeyCode.UpArrow)) {
+				select (selected - 1);
+			} else if (Input.GetKeyDown (KeyCode.S) || Input.GetKeyDown (KeyCode.DownArrow)) {
+				select (selected + 1);
+			}
+		} else if (toggle && canOpen ()) {
+			openBook ();
+		}
+
+		if (toastTimer > 0f) {
+			toastTimer -= Time.unscaledDeltaTime;
+			Color c = toastText.color;
+			c.a = Mathf.Clamp01 (toastTimer / 0.8f);
+			toastText.color = c;
+			if (toastTimer <= 0f) {
+				toastText.gameObject.SetActive (false);
+			}
+		}
+	}
+
+	bool canOpen () {
+		if (gameCon == null || playerCon == null) return false;
+		return !gameCon.isPaused && !gameCon.isGameOverState () && !playerCon.isDead
+			&& !playerCon.isInCinematic () && !playerCon.isBusy;
+	}
+
+	void openBook () {
+		open = true;
+		savedTimeScale = Time.timeScale;
+		Time.timeScale = 0f;
+		savedLock = Cursor.lockState;
+		Cursor.lockState = CursorLockMode.None;
+		playerCon.inputBlocked = true;
+		if (soundCon != null) soundCon.pauseAll ();
+
+		refreshList ();
+		root.SetActive (true);
+		int index = selectedEntry != null ? shown.IndexOf (selectedEntry) : 0;
+		select (Mathf.Max (index, 0));
+	}
+
+	void close () {
+		open = false;
+		closedFrame = Time.frameCount;
+		root.SetActive (false);
+		Time.timeScale = savedTimeScale;
+		Cursor.lockState = savedLock;
+		playerCon.inputBlocked = false;
+		if (soundCon != null) soundCon.playAll ();
+	}
+
+	// ------------------------------------------------------------------ data
+
+	void readStyle () {
+		DescriptionPanel desc = Object.FindFirstObjectByType<DescriptionPanel> (FindObjectsInactive.Include);
+		Font fallback = Resources.GetBuiltinResource<Font> ("LegacyRuntime.ttf");
+		titleFont = desc != null && desc.itemName != null && desc.itemName.font != null ? desc.itemName.font : fallback;
+		bodyFont = desc != null && desc.descriptionText != null && desc.descriptionText.font != null ? desc.descriptionText.font : titleFont;
+		if (desc == null) return;
+		if (desc.tierColors != null) tierColors = desc.tierColors;
+		if (desc.tierSprites != null) tierSprites = desc.tierSprites;
+		defaultNameColor = desc.defaultNameColor.a > 0f ? desc.defaultNameColor : Color.white;
+		if (desc.bleedIcon != null) statusSprites["bleed"] = desc.bleedIcon.sprite;
+		if (desc.burnIcon != null) statusSprites["burn"] = desc.burnIcon.sprite;
+		if (desc.blindIcon != null) statusSprites["blind"] = desc.blindIcon.sprite;
+		if (desc.shoddyIcon != null) statusSprites["shoddy"] = desc.shoddyIcon.sprite;
+	}
+
+	// One entry per craftable item, holding every recipe that produces it.
+	void buildEntries () {
+		var byPrefab = new Dictionary<GameObject, Entry> ();
+		foreach (Recipe r in RecipeBook.getRecipes ()) {
+			GameObject prefab = r.getProduct ();
+			if (prefab == null) continue;
+			Entry e;
+			if (!byPrefab.TryGetValue (prefab, out e)) {
+				Item item = prefab.GetComponent<Item> ();
+				if (item == null) continue;
+				e = new Entry { prefab = prefab, item = item, name = displayName (item) };
+				byPrefab[prefab] = e;
+				allEntries.Add (e);
+				if (!string.IsNullOrEmpty (item.type) && !typeLookup.ContainsKey (item.type)) {
+					typeLookup[item.type] = item;
+				}
+			}
+			e.recipes.Add (r);
+		}
+		allEntries.Sort ((a, b) => string.Compare (a.name, b.name, System.StringComparison.OrdinalIgnoreCase));
+	}
+
+	bool isDiscovered (Entry e) {
+		foreach (Recipe r in e.recipes) {
+			if (RecipeBook.isDiscovered (r)) return true;
+		}
+		return false;
+	}
+
+	// Item for an ingredient type: crafted items first, then Resources/Prefabs/<folder>/<type>
+	Item lookupType (string type) {
+		Item found;
+		if (typeLookup.TryGetValue (type, out found)) return found;
+		found = null;
+		foreach (string folder in IngredientFolders) {
+			GameObject go = Resources.Load<GameObject> ("Prefabs/" + folder + "/" + type);
+			if (go != null && go.GetComponent<Item> () != null) {
+				found = go.GetComponent<Item> ();
+				break;
+			}
+		}
+		typeLookup[type] = found;
+		return found;
+	}
+
+	string displayName (Item item) {
+		return !string.IsNullOrEmpty (item.itemName) ? item.itemName : prettify (item.type);
+	}
+
+	string ingredientName (string type) {
+		Item item = lookupType (type);
+		return item != null ? displayName (item) : prettify (type);
+	}
+
+	// "DuctTape" -> "Duct Tape"
+	static string prettify (string s) {
+		if (string.IsNullOrEmpty (s)) return "?";
+		var sb = new System.Text.StringBuilder ();
+		for (int i = 0; i < s.Length; i++) {
+			if (i > 0 && char.IsUpper (s[i]) && !char.IsUpper (s[i - 1])) sb.Append (' ');
+			sb.Append (s[i]);
+		}
+		return sb.ToString ();
+	}
+
+	Color tierColor (int tier) {
+		return tier >= 0 && tier < tierColors.Length ? tierColors[tier] : defaultNameColor;
+	}
+
+	// ------------------------------------------------------------------ list + detail
+
+	void refreshList () {
+		shown.Clear ();
+		foreach (Entry e in allEntries) {
+			if (isDiscovered (e)) shown.Add (e);
+		}
+		countText.text = shown.Count + " / " + allEntries.Count + " discovered";
+
+		foreach (Transform child in listContent) {
+			Destroy (child.gameObject);
+		}
+		rowBackgrounds.Clear ();
+		for (int i = 0; i < shown.Count; i++) {
+			int index = i;
+			Entry e = shown[i];
+			GameObject row = ui ("Row " + e.name, listContent);
+			LayoutElement le = row.AddComponent<LayoutElement> ();
+			le.preferredHeight = RowHeight;
+			le.minHeight = RowHeight;
+			Image bg = row.AddComponent<Image> ();
+			bg.color = RowColor;
+			rowBackgrounds.Add (bg);
+			Button button = row.AddComponent<Button> ();
+			button.transition = Selectable.Transition.None;
+			button.navigation = new Navigation { mode = Navigation.Mode.None };
+			button.onClick.AddListener (() => select (index));
+
+			Image icon = ui ("Icon", row.transform).AddComponent<Image> ();
+			place (icon.rectTransform, new Vector2 (0f, 0.5f), new Vector2 (8f, 0f), new Vector2 (32f, 32f), new Vector2 (0f, 0.5f));
+			setSprite (icon, e.item.getDisplaySprite ());
+
+			Text label = text ("Name", row.transform, titleFont, 17, tierColor (e.item.tier), TextAnchor.MiddleLeft);
+			stretch (label.rectTransform, Vector2.zero, Vector2.one, new Vector2 (48f, 0f), new Vector2 (-6f, 0f));
+			label.text = e.name;
+		}
+
+		bool any = shown.Count > 0;
+		emptyText.gameObject.SetActive (!any);
+		detailPanel.SetActive (any);
+		listScroll.gameObject.SetActive (any);
+	}
+
+	void select (int index) {
+		if (shown.Count == 0) return;
+		selected = Mathf.Clamp (index, 0, shown.Count - 1);
+		selectedEntry = shown[selected];
+		for (int i = 0; i < rowBackgrounds.Count; i++) {
+			rowBackgrounds[i].color = i == selected ? RowSelectedColor : RowColor;
+		}
+		showDetail (selectedEntry);
+		scrollToSelected ();
+	}
+
+	void scrollToSelected () {
+		Canvas.ForceUpdateCanvases ();
+		float contentH = listContent.rect.height;
+		float viewH = ((RectTransform)listScroll.viewport).rect.height;
+		if (contentH <= viewH) {
+			listScroll.verticalNormalizedPosition = 1f;
+			return;
+		}
+		float rowTop = selected * (RowHeight + RowSpacing);
+		float rowBottom = rowTop + RowHeight;
+		float viewTop = (1f - listScroll.verticalNormalizedPosition) * (contentH - viewH);
+		if (rowTop < viewTop) viewTop = rowTop;
+		else if (rowBottom > viewTop + viewH) viewTop = rowBottom - viewH;
+		listScroll.verticalNormalizedPosition = 1f - Mathf.Clamp01 (viewTop / (contentH - viewH));
+	}
+
+	void showDetail (Entry e) {
+		Item item = e.item;
+		setSprite (detailIcon, item.getDisplaySprite ());
+		detailName.text = e.name;
+		detailName.color = tierColor (item.tier);
+
+		bool hasTier = item.tier >= 0 && item.tier < tierSprites.Length && tierSprites[item.tier] != null;
+		detailTier.gameObject.SetActive (hasTier);
+		if (hasTier) detailTier.sprite = tierSprites[item.tier];
+		statusRow.offsetMin = new Vector2 (hasTier ? 312f : 172f, statusRow.offsetMin.y);
+
+		foreach (Transform child in statusRow) Destroy (child.gameObject);
+		foreach (string status in item.getStatusEffects ()) {
+			Sprite s;
+			if (!statusSprites.TryGetValue (status, out s) || s == null) continue;
+			Image img = ui (status, statusRow).AddComponent<Image> ();
+			img.sprite = s;
+			img.preserveAspect = true;
+			LayoutElement le = img.gameObject.AddComponent<LayoutElement> ();
+			le.preferredWidth = 24f;
+			le.preferredHeight = 24f;
+		}
+
+		string description = string.IsNullOrEmpty (item.description) ? "" : item.description.Replace ("\\n", "\n");
+		detailDesc.text = description;
+
+		combosLabel.text = e.recipes.Count == 1 ? "Made from" : "Made from (" + e.recipes.Count + " ways)";
+		foreach (Transform child in combosContent) Destroy (child.gameObject);
+		foreach (Recipe r in e.recipes) {
+			comboRow (r);
+		}
+	}
+
+	void comboRow (Recipe r) {
+		bool crafted = RecipeBook.isDiscovered (r);
+		GameObject row = ui ("Combo", combosContent);
+		LayoutElement le = row.AddComponent<LayoutElement> ();
+		le.preferredHeight = 34f;
+		le.minHeight = 34f;
+		Image bg = row.AddComponent<Image> ();
+		bg.color = crafted ? new Color (1f, 1f, 1f, 0.06f) : new Color (1f, 1f, 1f, 0.02f);
+		HorizontalLayoutGroup h = row.AddComponent<HorizontalLayoutGroup> ();
+		h.padding = new RectOffset (8, 10, 3, 3);
+		h.spacing = 6f;
+		h.childAlignment = TextAnchor.MiddleLeft;
+		h.childControlWidth = true;
+		h.childControlHeight = true;
+		h.childForceExpandWidth = false;
+		h.childForceExpandHeight = false;
+
+		Color nameColor = crafted ? Color.white : new Color (0.85f, 0.83f, 0.88f, 1f);
+		ingredient (row.transform, r.getIngredient1 (), nameColor);
+		Text plus = text ("+", row.transform, bodyFont, 16, MutedText, TextAnchor.MiddleCenter);
+		plus.text = "+";
+		ingredient (row.transform, r.getIngredient2 (), nameColor);
+
+		GameObject spacer = ui ("Spacer", row.transform);
+		spacer.AddComponent<LayoutElement> ().flexibleWidth = 1f;
+
+		string extra = r.getCraftingCost ("downtime") + " stamina";
+		if (!string.IsNullOrEmpty (r.getByProduct ())) {
+			extra = "keeps " + ingredientName (r.getByProduct ()) + "   " + extra;
+		}
+		Text cost = text ("Cost", row.transform, bodyFont, 13, MutedText, TextAnchor.MiddleRight);
+		cost.text = extra;
+		if (crafted) {
+			Text tick = text ("Crafted", row.transform, bodyFont, 13, new Color (0.55f, 0.85f, 0.45f, 1f), TextAnchor.MiddleRight);
+			tick.text = "crafted";
+		}
+	}
+
+	void ingredient (Transform parent, string type, Color color) {
+		Item item = lookupType (type);
+		Sprite sprite = item != null ? item.getDisplaySprite () : null;
+		if (sprite != null) {
+			Image icon = ui ("Icon", parent).AddComponent<Image> ();
+			setSprite (icon, sprite);
+			LayoutElement le = icon.gameObject.AddComponent<LayoutElement> ();
+			le.preferredWidth = 28f;
+			le.preferredHeight = 28f;
+		}
+		Text label = text (type, parent, bodyFont, 15, color, TextAnchor.MiddleLeft);
+		label.text = ingredientName (type);
+	}
+
+	void showToast (string message) {
+		toastText.text = message;
+		toastText.gameObject.SetActive (true);
+		toastTimer = 4f;
+	}
+
+	// ------------------------------------------------------------------ UI construction
+
+	void buildUI () {
+		if (EventSystem.current == null && Object.FindFirstObjectByType<EventSystem> () == null) {
+			GameObject es = new GameObject ("EventSystem", typeof (EventSystem), typeof (StandaloneInputModule));
+			es.transform.SetParent (transform, false);
+		}
+
+		GameObject canvasGo = new GameObject ("RecipeBookCanvas", typeof (RectTransform));
+		canvasGo.transform.SetParent (transform, false);
+		Canvas canvas = canvasGo.AddComponent<Canvas> ();
+		canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+		canvas.sortingOrder = 50;
+		CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler> ();
+		scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+		scaler.referenceResolution = new Vector2 (1280f, 720f);   // same as the game's HUD canvas
+		scaler.matchWidthOrHeight = 0.5f;
+		canvasGo.AddComponent<GraphicRaycaster> ();
+
+		// toast (lives outside the book so it shows during play)
+		toastText = text ("Toast", canvasGo.transform, titleFont, 20, new Color (1f, 0.85f, 0.4f, 1f), TextAnchor.MiddleCenter);
+		place (toastText.rectTransform, new Vector2 (0.5f, 1f), new Vector2 (0f, -70f), new Vector2 (900f, 40f), new Vector2 (0.5f, 1f));
+		toastText.gameObject.AddComponent<Shadow> ().effectColor = new Color (0f, 0f, 0f, 0.8f);
+		toastText.raycastTarget = false;
+		toastText.gameObject.SetActive (false);
+
+		root = ui ("RecipeBook", canvasGo.transform);
+		stretch ((RectTransform)root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+		root.AddComponent<Image> ().color = new Color (0f, 0f, 0f, 0.72f);
+
+		GameObject window = ui ("Window", root.transform);
+		place ((RectTransform)window.transform, new Vector2 (0.5f, 0.5f), Vector2.zero, new Vector2 (1100f, 600f), new Vector2 (0.5f, 0.5f));
+		window.AddComponent<Image> ().color = new Color (0.085f, 0.075f, 0.105f, 0.97f);
+		Outline border = window.AddComponent<Outline> ();
+		border.effectColor = new Color (0.55f, 0.1f, 0.08f, 1f);
+		border.effectDistance = new Vector2 (2f, -2f);
+
+		Text title = text ("Title", window.transform, titleFont, 34, new Color (0.85f, 0.15f, 0.1f, 1f), TextAnchor.MiddleLeft);
+		stretch (title.rectTransform, new Vector2 (0f, 1f), new Vector2 (0.6f, 1f), new Vector2 (24f, -58f), new Vector2 (0f, -8f));
+		title.text = "Recipe Book";
+
+		countText = text ("Count", window.transform, bodyFont, 16, MutedText, TextAnchor.MiddleRight);
+		stretch (countText.rectTransform, new Vector2 (0.6f, 1f), new Vector2 (1f, 1f), new Vector2 (0f, -58f), new Vector2 (-24f, -8f));
+
+		Text hint = text ("Hint", window.transform, bodyFont, 13, MutedText, TextAnchor.MiddleCenter);
+		stretch (hint.rectTransform, new Vector2 (0f, 0f), new Vector2 (1f, 0f), new Vector2 (0f, 6f), new Vector2 (0f, 30f));
+		hint.text = "W/S or Up/Down: browse      Tab / Esc: close";
+
+		emptyText = text ("Empty", window.transform, bodyFont, 18, MutedText, TextAnchor.MiddleCenter);
+		stretch (emptyText.rectTransform, Vector2.zero, Vector2.one, new Vector2 (40f, 40f), new Vector2 (-40f, -60f));
+		emptyText.text = "Nothing discovered yet.\nCombine two items to craft something, and it will be recorded here.";
+
+		// left: scrolling list of discovered items
+		listScroll = scrollArea ("List", window.transform, out listContent);
+		stretch ((RectTransform)listScroll.transform, new Vector2 (0f, 0f), new Vector2 (0f, 1f), new Vector2 (20f, 36f), new Vector2 (360f, -66f));
+
+		// right: details
+		detailPanel = ui ("Detail", window.transform);
+		stretch ((RectTransform)detailPanel.transform, Vector2.zero, Vector2.one, new Vector2 (384f, 36f), new Vector2 (-20f, -66f));
+		detailPanel.AddComponent<Image> ().color = new Color (1f, 1f, 1f, 0.03f);
+
+		GameObject iconBox = ui ("IconBox", detailPanel.transform);
+		place ((RectTransform)iconBox.transform, new Vector2 (0f, 1f), new Vector2 (16f, -16f), new Vector2 (140f, 140f), new Vector2 (0f, 1f));
+		iconBox.AddComponent<Image> ().color = new Color (0f, 0f, 0f, 0.35f);
+		detailIcon = ui ("Icon", iconBox.transform).AddComponent<Image> ();
+		stretch (detailIcon.rectTransform, Vector2.zero, Vector2.one, new Vector2 (10f, 10f), new Vector2 (-10f, -10f));
+		detailIcon.preserveAspect = true;
+
+		detailTier = ui ("Tier", detailPanel.transform).AddComponent<Image> ();
+		place (detailTier.rectTransform, new Vector2 (0f, 1f), new Vector2 (172f, -58f), new Vector2 (132f, 18f), new Vector2 (0f, 1f));   // tier banners are 220x30
+		detailTier.preserveAspect = true;
+
+		detailName = text ("Name", detailPanel.transform, titleFont, 28, Color.white, TextAnchor.UpperLeft);
+		stretch (detailName.rectTransform, new Vector2 (0f, 1f), new Vector2 (1f, 1f), new Vector2 (172f, -54f), new Vector2 (-16f, -16f));
+
+		GameObject status = ui ("Status", detailPanel.transform);
+		statusRow = (RectTransform)status.transform;
+		stretch (statusRow, new Vector2 (0f, 1f), new Vector2 (1f, 1f), new Vector2 (312f, -80f), new Vector2 (-16f, -56f));
+		HorizontalLayoutGroup sh = status.AddComponent<HorizontalLayoutGroup> ();
+		sh.spacing = 6f;
+		sh.childAlignment = TextAnchor.MiddleLeft;
+		sh.childControlWidth = true;
+		sh.childControlHeight = true;
+		sh.childForceExpandWidth = false;
+		sh.childForceExpandHeight = false;
+
+		detailDesc = text ("Description", detailPanel.transform, bodyFont, 16, new Color (0.88f, 0.86f, 0.9f, 1f), TextAnchor.UpperLeft);
+		stretch (detailDesc.rectTransform, new Vector2 (0f, 1f), new Vector2 (1f, 1f), new Vector2 (172f, -204f), new Vector2 (-16f, -90f));
+		detailDesc.horizontalOverflow = HorizontalWrapMode.Wrap;
+		detailDesc.verticalOverflow = VerticalWrapMode.Truncate;
+
+		combosLabel = text ("MadeFrom", detailPanel.transform, titleFont, 18, new Color (0.85f, 0.15f, 0.1f, 1f), TextAnchor.LowerLeft);
+		stretch (combosLabel.rectTransform, new Vector2 (0f, 1f), new Vector2 (1f, 1f), new Vector2 (16f, -236f), new Vector2 (-16f, -208f));
+
+		ScrollRect combos = scrollArea ("Combos", detailPanel.transform, out combosContent);
+		stretch ((RectTransform)combos.transform, Vector2.zero, Vector2.one, new Vector2 (16f, 12f), new Vector2 (-16f, -242f));
+	}
+
+	ScrollRect scrollArea (string name, Transform parent, out RectTransform content) {
+		GameObject go = ui (name, parent);
+		ScrollRect scroll = go.AddComponent<ScrollRect> ();
+		scroll.horizontal = false;
+		scroll.movementType = ScrollRect.MovementType.Clamped;
+		scroll.scrollSensitivity = 30f;
+
+		GameObject viewport = ui ("Viewport", go.transform);
+		stretch ((RectTransform)viewport.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+		viewport.AddComponent<RectMask2D> ();
+		viewport.AddComponent<Image> ().color = new Color (0f, 0f, 0f, 0.01f);   // catches scroll/drag over gaps
+
+		GameObject contentGo = ui ("Content", viewport.transform);
+		content = (RectTransform)contentGo.transform;
+		content.anchorMin = new Vector2 (0f, 1f);
+		content.anchorMax = new Vector2 (1f, 1f);
+		content.pivot = new Vector2 (0.5f, 1f);
+		content.anchoredPosition = Vector2.zero;
+		content.sizeDelta = Vector2.zero;
+		VerticalLayoutGroup v = contentGo.AddComponent<VerticalLayoutGroup> ();
+		v.spacing = RowSpacing;
+		v.childControlWidth = true;
+		v.childControlHeight = true;
+		v.childForceExpandWidth = true;
+		v.childForceExpandHeight = false;
+		contentGo.AddComponent<ContentSizeFitter> ().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+		scroll.viewport = (RectTransform)viewport.transform;
+		scroll.content = content;
+		return scroll;
+	}
+
+	static GameObject ui (string name, Transform parent) {
+		GameObject go = new GameObject (name, typeof (RectTransform));
+		go.transform.SetParent (parent, false);
+		go.layer = 5;   // UI
+		return go;
+	}
+
+	static Text text (string name, Transform parent, Font font, int size, Color color, TextAnchor anchor) {
+		Text t = ui (name, parent).AddComponent<Text> ();
+		t.font = font;
+		t.fontSize = size;
+		t.color = color;
+		t.alignment = anchor;
+		t.horizontalOverflow = HorizontalWrapMode.Overflow;
+		t.verticalOverflow = VerticalWrapMode.Overflow;
+		t.raycastTarget = false;
+		return t;
+	}
+
+	static void setSprite (Image image, Sprite sprite) {
+		image.sprite = sprite;
+		image.preserveAspect = true;
+		image.enabled = sprite != null;
+		image.raycastTarget = false;
+	}
+
+	static void stretch (RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax) {
+		rt.anchorMin = anchorMin;
+		rt.anchorMax = anchorMax;
+		rt.offsetMin = offsetMin;
+		rt.offsetMax = offsetMax;
+	}
+
+	static void place (RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size, Vector2 pivot) {
+		rt.anchorMin = anchor;
+		rt.anchorMax = anchor;
+		rt.pivot = pivot;
+		rt.anchoredPosition = position;
+		rt.sizeDelta = size;
+	}
+}

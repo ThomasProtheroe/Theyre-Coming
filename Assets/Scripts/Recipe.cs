@@ -8,6 +8,7 @@ public class Recipe {
 	private string ingredient2;
 
 	private GameObject product;
+	private string productPath;
 	private string byProduct; 
 	private int craftingCostOverride;
 
@@ -15,7 +16,11 @@ public class Recipe {
 		ingredient1 = firstIngredient;
 		ingredient2 = secondIngredient;
 
+		this.productPath = productPath;
 		product = (GameObject) Resources.Load("Prefabs/" + productPath);
+		if (product == null) {
+			Debug.LogWarning("Recipe " + firstIngredient + " + " + secondIngredient + ": no prefab at Resources/Prefabs/" + productPath + " (recipe disabled)");
+		}
 		byProduct = byProductType;
 		if (!string.IsNullOrEmpty(costOverride)) {
 			craftingCostOverride = int.Parse(costOverride);
@@ -35,6 +40,27 @@ public class Recipe {
 
 	public string getByProduct() {
 		return byProduct;
+	}
+
+	public string getIngredient1() {
+		return ingredient1;
+	}
+
+	public string getIngredient2() {
+		return ingredient2;
+	}
+
+	public GameObject getProduct() {
+		return product;
+	}
+
+	public string getProductPath() {
+		return productPath;
+	}
+
+	// Order-independent identity for this combination (the CSV's first column isn't unique)
+	public string getKey() {
+		return RecipeBook.comboKey(ingredient1, ingredient2);
 	}
 
 	public int getCostOverride() {
@@ -80,7 +106,7 @@ public static class RecipeBook {
 	public static Result tryCraft(string item1, string item2) {
 		Result result = null;
 		foreach (Recipe current in recipes) {
-			if (current.areIngredients(item1, item2)) {
+			if (current.getProduct() != null && current.areIngredients(item1, item2)) {
 				result = new Result ();
 				result.product = current.craft ();
 				result.product.GetComponent<Item> ().setCraftingCostOverride(current.getCostOverride());
@@ -94,7 +120,7 @@ public static class RecipeBook {
 	public static bool canCraft(string item1, string item2) {
 		bool craftable = false;
 		foreach (Recipe current in recipes) {
-			if (current.areIngredients(item1, item2)) {
+			if (current.getProduct() != null && current.areIngredients(item1, item2)) {
 				craftable = true;
 				break;
 			}
@@ -104,6 +130,7 @@ public static class RecipeBook {
 
 	public static void loadRecipes(string path) {
 		string line = "";
+		recipes.Clear();   // GameController loads this every time the scene starts
 		StreamReader reader = new StreamReader(path); 
 
 		while((line = reader.ReadLine()) != null)  
@@ -117,6 +144,47 @@ public static class RecipeBook {
 
 	public static ArrayList getRecipes() {
 		return recipes;
+	}
+
+	// ---- Discovered recipes (shown in the in-game recipe book) ----
+	// Stored in PlayerPrefs so discoveries carry over between runs.
+	const string DiscoveredPrefsKey = "discoveredRecipes";
+	private static HashSet<string> discovered;
+
+	public static string comboKey(string a, string b) {
+		return string.CompareOrdinal(a, b) <= 0 ? a + "+" + b : b + "+" + a;
+	}
+
+	private static HashSet<string> getDiscovered() {
+		if (discovered == null) {
+			discovered = new HashSet<string>();
+			string saved = PlayerPrefs.GetString(DiscoveredPrefsKey, "");
+			foreach (string key in saved.Split('|')) {
+				if (key != "") {
+					discovered.Add(key);
+				}
+			}
+		}
+		return discovered;
+	}
+
+	// Returns true if this combination hadn't been discovered before.
+	public static bool markDiscovered(string item1, string item2) {
+		if (!getDiscovered().Add(comboKey(item1, item2))) {
+			return false;
+		}
+		PlayerPrefs.SetString(DiscoveredPrefsKey, string.Join("|", new List<string>(discovered).ToArray()));
+		PlayerPrefs.Save();
+		return true;
+	}
+
+	public static bool isDiscovered(Recipe recipe) {
+		return getDiscovered().Contains(recipe.getKey());
+	}
+
+	public static void forgetDiscoveries() {
+		getDiscovered().Clear();
+		PlayerPrefs.DeleteKey(DiscoveredPrefsKey);
 	}
 
 	public static int getCraftingCost(string item1, string item2, string phase) {
