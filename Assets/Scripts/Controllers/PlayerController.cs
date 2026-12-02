@@ -217,10 +217,6 @@ public class PlayerController : MonoBehaviour {
 		dropInput = false;
 	}
 
-	public bool isInCinematic() {
-		return cinematicControl;
-	}
-
 	void checkPlayerInput() {
 		if (nearInteractives.Count != 0) {
 			checkTravel ();

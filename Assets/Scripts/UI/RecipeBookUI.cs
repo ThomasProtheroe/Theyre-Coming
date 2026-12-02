@@ -6,7 +6,9 @@ using UnityEngine.UI;
 // In-game recipe book: a list of every item the player has crafted, with its sprite, description
 // and all the combinations that make it.
 //
-//   Tab (or controller Back)  open / close        W/S or Up/Down  browse        Esc  close
+// Opened from the pause menu ("Recipe Book" button, added at runtime between Resume and Return to
+// Main Menu). W/S or Up/Down browse; Esc / controller B / the Back button return to the pause menu.
+// The game is already paused while it's open.
 //
 // Built entirely at runtime (GameController adds it), styled from the scene's DescriptionPanel so
 // it shares fonts, tier colours and status icons. Discoveries live in RecipeBook (PlayerPrefs).
@@ -23,14 +25,15 @@ public class RecipeBookUI : MonoBehaviour {
 	static bool open;
 	static int closedFrame = -1;
 
-	// GameController checks this so Escape closes the book instead of also opening the pause menu
+	// GameController checks this so Escape only closes the book (back to the pause menu) and
+	// doesn't also unpause the game on the same key press
 	public static bool isOpenOrJustClosed() {
 		return open || Time.frameCount == closedFrame;
 	}
 
 	public static void notifyDiscovered(Item product) {
 		if (instance != null && product != null) {
-			instance.showToast ("New recipe: " + instance.displayName (product) + "   (Tab: Recipe Book)");
+			instance.showToast ("New recipe: " + instance.displayName (product));
 		}
 	}
 
@@ -39,7 +42,7 @@ public class RecipeBookUI : MonoBehaviour {
 
 	GameController gameCon;
 	PlayerController playerCon;
-	SoundController soundCon;
+	GameObject pauseMenuButton;
 
 	Font titleFont, bodyFont;
 	Color[] tierColors = new Color[0];
@@ -63,9 +66,6 @@ public class RecipeBookUI : MonoBehaviour {
 	GameObject detailPanel;
 	float toastTimer;
 
-	float savedTimeScale = 1f;
-	CursorLockMode savedLock;
-
 	static readonly Color RowColor = new Color (1f, 1f, 1f, 0.04f);
 	static readonly Color RowSelectedColor = new Color (0.75f, 0.12f, 0.08f, 0.55f);
 	static readonly Color MutedText = new Color (0.62f, 0.6f, 0.66f, 1f);
@@ -77,13 +77,37 @@ public class RecipeBookUI : MonoBehaviour {
 		gameCon = GetComponent<GameController> ();
 		GameObject player = GameObject.FindGameObjectWithTag ("Player");
 		playerCon = player != null ? player.GetComponent<PlayerController> () : null;
-		GameObject sc = GameObject.FindGameObjectWithTag ("SoundController");
-		soundCon = sc != null ? sc.GetComponent<SoundController> () : null;
 
 		readStyle ();
 		buildEntries ();
 		buildUI ();
 		root.SetActive (false);
+		addPauseMenuButton ();
+	}
+
+	// Clone the pause menu's Resume button into a "Recipe Book" button just below it.
+	void addPauseMenuButton () {
+		if (gameCon == null || gameCon.pauseMenu == null) return;
+		Button resume = null;
+		foreach (Button b in gameCon.pauseMenu.GetComponentsInChildren<Button> (true)) {
+			if (b.gameObject.name == "Resume Button") { resume = b; break; }
+		}
+		if (resume == null) {
+			Debug.LogWarning ("RecipeBookUI: no 'Resume Button' in the pause menu; recipe book button not added");
+			return;
+		}
+		Button button = Instantiate (resume, resume.transform.parent);
+		button.name = "Recipe Book Button";
+		button.transform.SetSiblingIndex (resume.transform.GetSiblingIndex () + 1);
+		button.onClick = new Button.ButtonClickedEvent ();   // drop the cloned unpauseGame call
+		button.onClick.AddListener (openFromPause);
+		Text label = button.GetComponentInChildren<Text> (true);
+		if (label != null) label.text = "Recipe Book";
+		pauseMenuButton = button.gameObject;
+
+		// the panel spreads its buttons evenly over a fixed height; make room for the third one
+		RectTransform panel = resume.transform.parent as RectTransform;
+		if (panel != null) panel.sizeDelta += new Vector2 (0f, 100f);
 	}
 
 	void OnDestroy () {
@@ -94,17 +118,14 @@ public class RecipeBookUI : MonoBehaviour {
 	}
 
 	void Update () {
-		bool toggle = Input.GetKeyDown (KeyCode.Tab) || Input.GetKeyDown (KeyCode.JoystickButton6);
 		if (open) {
-			if (toggle || Input.GetKeyDown (KeyCode.Escape)) {
+			if (Input.GetKeyDown (KeyCode.Escape) || Input.GetKeyDown (KeyCode.JoystickButton1)) {
 				close ();
 			} else if (Input.GetKeyDown (KeyCode.W) || Input.GetKeyDown (KeyCode.UpArrow)) {
 				select (selected - 1);
 			} else if (Input.GetKeyDown (KeyCode.S) || Input.GetKeyDown (KeyCode.DownArrow)) {
 				select (selected + 1);
 			}
-		} else if (toggle && canOpen ()) {
-			openBook ();
 		}
 
 		if (toastTimer > 0f) {
@@ -118,20 +139,13 @@ public class RecipeBookUI : MonoBehaviour {
 		}
 	}
 
-	bool canOpen () {
-		if (gameCon == null || playerCon == null) return false;
-		return !gameCon.isPaused && !gameCon.isGameOverState () && !playerCon.isDead
-			&& !playerCon.isInCinematic () && !playerCon.isBusy;
-	}
-
-	void openBook () {
+	// Pause menu button: swap the pause menu for the book (the game stays paused throughout)
+	void openFromPause () {
+		if (open) return;
 		open = true;
-		savedTimeScale = Time.timeScale;
-		Time.timeScale = 0f;
-		savedLock = Cursor.lockState;
-		Cursor.lockState = CursorLockMode.None;
-		playerCon.inputBlocked = true;
-		if (soundCon != null) soundCon.pauseAll ();
+		gameCon.pauseMenu.SetActive (false);
+		if (playerCon != null) playerCon.inputBlocked = true;
+		if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject (null);
 
 		refreshList ();
 		root.SetActive (true);
@@ -139,14 +153,16 @@ public class RecipeBookUI : MonoBehaviour {
 		select (Mathf.Max (index, 0));
 	}
 
+	// Back to the pause menu
 	void close () {
 		open = false;
 		closedFrame = Time.frameCount;
 		root.SetActive (false);
-		Time.timeScale = savedTimeScale;
-		Cursor.lockState = savedLock;
-		playerCon.inputBlocked = false;
-		if (soundCon != null) soundCon.playAll ();
+		if (playerCon != null) playerCon.inputBlocked = false;
+		gameCon.pauseMenu.SetActive (true);
+		if (EventSystem.current != null && pauseMenuButton != null) {
+			EventSystem.current.SetSelectedGameObject (pauseMenuButton);
+		}
 	}
 
 	// ------------------------------------------------------------------ data
@@ -442,7 +458,17 @@ public class RecipeBookUI : MonoBehaviour {
 
 		Text hint = text ("Hint", window.transform, bodyFont, 13, MutedText, TextAnchor.MiddleCenter);
 		stretch (hint.rectTransform, new Vector2 (0f, 0f), new Vector2 (1f, 0f), new Vector2 (0f, 6f), new Vector2 (0f, 30f));
-		hint.text = "W/S or Up/Down: browse      Tab / Esc: close";
+		hint.text = "W/S or Up/Down: browse      Esc: back";
+
+		GameObject back = ui ("Back", window.transform);
+		place ((RectTransform)back.transform, new Vector2 (1f, 0f), new Vector2 (-20f, 6f), new Vector2 (110f, 26f), new Vector2 (1f, 0f));
+		back.AddComponent<Image> ().color = new Color (0.55f, 0.1f, 0.08f, 0.9f);
+		Button backButton = back.AddComponent<Button> ();
+		backButton.navigation = new Navigation { mode = Navigation.Mode.None };
+		backButton.onClick.AddListener (close);
+		Text backLabel = text ("Label", back.transform, titleFont, 16, Color.white, TextAnchor.MiddleCenter);
+		stretch (backLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+		backLabel.text = "Back";
 
 		emptyText = text ("Empty", window.transform, bodyFont, 18, MutedText, TextAnchor.MiddleCenter);
 		stretch (emptyText.rectTransform, Vector2.zero, Vector2.one, new Vector2 (40f, 40f), new Vector2 (-40f, -60f));
