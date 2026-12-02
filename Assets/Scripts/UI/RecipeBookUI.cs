@@ -10,8 +10,9 @@ using UnityEngine.UI;
 // Main Menu). W/S or Up/Down browse; Esc / controller B / the Back button return to the pause menu.
 // The game is already paused while it's open.
 //
-// Built entirely at runtime (GameController adds it), styled from the scene's DescriptionPanel so
-// it shares fonts, tier colours and status icons. Discoveries live in RecipeBook (PlayerPrefs).
+// Built entirely at runtime (GameController adds it) and styled like the game's blue UI panels:
+// the pause menu's frame sprite, the description panel's sprite/fonts/tier colours/status icons,
+// white text and yellow highlights. Discoveries live in RecipeBook (PlayerPrefs).
 public class RecipeBookUI : MonoBehaviour {
 
 	class Entry {
@@ -45,6 +46,7 @@ public class RecipeBookUI : MonoBehaviour {
 	GameObject pauseMenuButton;
 
 	Font titleFont, bodyFont;
+	Sprite frameSprite, panelSprite;   // pause menu frame (DialogBlueMinimal), description panel (DialogBlue1)
 	Color[] tierColors = new Color[0];
 	Sprite[] tierSprites = new Sprite[0];
 	Color defaultNameColor = Color.white;
@@ -53,6 +55,7 @@ public class RecipeBookUI : MonoBehaviour {
 	readonly List<Entry> allEntries = new List<Entry> ();
 	readonly List<Entry> shown = new List<Entry> ();
 	readonly List<Image> rowBackgrounds = new List<Image> ();
+	readonly List<Text> rowLabels = new List<Text> ();
 	readonly Dictionary<string, Item> typeLookup = new Dictionary<string, Item> ();
 	Entry selectedEntry;
 	int selected;
@@ -61,14 +64,18 @@ public class RecipeBookUI : MonoBehaviour {
 	RectTransform listContent, combosContent;
 	ScrollRect listScroll;
 	Text countText, emptyText, detailName, detailDesc, combosLabel, toastText;
+	CanvasGroup toastGroup;
 	Image detailIcon, detailTier;
 	RectTransform statusRow;
 	GameObject detailPanel;
 	float toastTimer;
 
-	static readonly Color RowColor = new Color (1f, 1f, 1f, 0.04f);
-	static readonly Color RowSelectedColor = new Color (0.75f, 0.12f, 0.08f, 0.55f);
-	static readonly Color MutedText = new Color (0.62f, 0.6f, 0.66f, 1f);
+	// Blue-panel palette: white text, yellow for the highlighted entry (as the pause menu's hover)
+	static readonly Color RowColor = new Color (0f, 0f, 0f, 0.12f);
+	static readonly Color RowSelectedColor = new Color (1f, 1f, 1f, 0.12f);
+	static readonly Color HighlightText = Color.yellow;
+	static readonly Color MutedText = new Color (0.78f, 0.82f, 1f, 1f);
+	static readonly Color InsetColor = new Color (0f, 0f, 0f, 0.18f);
 
 	// ------------------------------------------------------------------ lifecycle
 
@@ -130,11 +137,9 @@ public class RecipeBookUI : MonoBehaviour {
 
 		if (toastTimer > 0f) {
 			toastTimer -= Time.unscaledDeltaTime;
-			Color c = toastText.color;
-			c.a = Mathf.Clamp01 (toastTimer / 0.8f);
-			toastText.color = c;
+			toastGroup.alpha = Mathf.Clamp01 (toastTimer / 0.8f);
 			if (toastTimer <= 0f) {
-				toastText.gameObject.SetActive (false);
+				toastGroup.gameObject.SetActive (false);
 			}
 		}
 	}
@@ -172,6 +177,17 @@ public class RecipeBookUI : MonoBehaviour {
 		Font fallback = Resources.GetBuiltinResource<Font> ("LegacyRuntime.ttf");
 		titleFont = desc != null && desc.itemName != null && desc.itemName.font != null ? desc.itemName.font : fallback;
 		bodyFont = desc != null && desc.descriptionText != null && desc.descriptionText.font != null ? desc.descriptionText.font : titleFont;
+		if (gameCon != null && gameCon.pauseMenu != null) {
+			foreach (Image img in gameCon.pauseMenu.GetComponentsInChildren<Image> (true)) {
+				if (img.sprite != null && img.type == Image.Type.Sliced) { frameSprite = img.sprite; break; }
+			}
+		}
+		if (desc != null) {
+			Image descImage = desc.GetComponent<Image> ();
+			if (descImage != null && descImage.sprite != null) panelSprite = descImage.sprite;
+		}
+		if (frameSprite == null) frameSprite = panelSprite;
+		if (panelSprite == null) panelSprite = frameSprite;
 		if (desc == null) return;
 		if (desc.tierColors != null) tierColors = desc.tierColors;
 		if (desc.tierSprites != null) tierSprites = desc.tierSprites;
@@ -264,6 +280,7 @@ public class RecipeBookUI : MonoBehaviour {
 			Destroy (child.gameObject);
 		}
 		rowBackgrounds.Clear ();
+		rowLabels.Clear ();
 		for (int i = 0; i < shown.Count; i++) {
 			int index = i;
 			Entry e = shown[i];
@@ -283,9 +300,10 @@ public class RecipeBookUI : MonoBehaviour {
 			place (icon.rectTransform, new Vector2 (0f, 0.5f), new Vector2 (8f, 0f), new Vector2 (32f, 32f), new Vector2 (0f, 0.5f));
 			setSprite (icon, e.item.getDisplaySprite ());
 
-			Text label = text ("Name", row.transform, titleFont, 17, tierColor (e.item.tier), TextAnchor.MiddleLeft);
+			Text label = text ("Name", row.transform, bodyFont, 17, Color.white, TextAnchor.MiddleLeft);
 			stretch (label.rectTransform, Vector2.zero, Vector2.one, new Vector2 (48f, 0f), new Vector2 (-6f, 0f));
 			label.text = e.name;
+			rowLabels.Add (label);
 		}
 
 		bool any = shown.Count > 0;
@@ -300,6 +318,7 @@ public class RecipeBookUI : MonoBehaviour {
 		selectedEntry = shown[selected];
 		for (int i = 0; i < rowBackgrounds.Count; i++) {
 			rowBackgrounds[i].color = i == selected ? RowSelectedColor : RowColor;
+			rowLabels[i].color = i == selected ? HighlightText : Color.white;
 		}
 		showDetail (selectedEntry);
 		scrollToSelected ();
@@ -361,7 +380,7 @@ public class RecipeBookUI : MonoBehaviour {
 		le.preferredHeight = 34f;
 		le.minHeight = 34f;
 		Image bg = row.AddComponent<Image> ();
-		bg.color = crafted ? new Color (1f, 1f, 1f, 0.06f) : new Color (1f, 1f, 1f, 0.02f);
+		bg.color = crafted ? new Color (0f, 0f, 0f, 0.22f) : new Color (0f, 0f, 0f, 0.12f);
 		HorizontalLayoutGroup h = row.AddComponent<HorizontalLayoutGroup> ();
 		h.padding = new RectOffset (8, 10, 3, 3);
 		h.spacing = 6f;
@@ -371,7 +390,7 @@ public class RecipeBookUI : MonoBehaviour {
 		h.childForceExpandWidth = false;
 		h.childForceExpandHeight = false;
 
-		Color nameColor = crafted ? Color.white : new Color (0.85f, 0.83f, 0.88f, 1f);
+		Color nameColor = crafted ? Color.white : new Color (0.88f, 0.9f, 1f, 1f);
 		ingredient (row.transform, r.getIngredient1 (), nameColor);
 		Text plus = text ("+", row.transform, bodyFont, 16, MutedText, TextAnchor.MiddleCenter);
 		plus.text = "+";
@@ -387,7 +406,7 @@ public class RecipeBookUI : MonoBehaviour {
 		Text cost = text ("Cost", row.transform, bodyFont, 13, MutedText, TextAnchor.MiddleRight);
 		cost.text = extra;
 		if (crafted) {
-			Text tick = text ("Crafted", row.transform, bodyFont, 13, new Color (0.55f, 0.85f, 0.45f, 1f), TextAnchor.MiddleRight);
+			Text tick = text ("Crafted", row.transform, bodyFont, 13, HighlightText, TextAnchor.MiddleRight);
 			tick.text = "crafted";
 		}
 	}
@@ -408,7 +427,8 @@ public class RecipeBookUI : MonoBehaviour {
 
 	void showToast (string message) {
 		toastText.text = message;
-		toastText.gameObject.SetActive (true);
+		toastGroup.gameObject.SetActive (true);
+		toastGroup.alpha = 1f;
 		toastTimer = 4f;
 	}
 
@@ -431,12 +451,18 @@ public class RecipeBookUI : MonoBehaviour {
 		scaler.matchWidthOrHeight = 0.5f;
 		canvasGo.AddComponent<GraphicRaycaster> ();
 
-		// toast (lives outside the book so it shows during play)
-		toastText = text ("Toast", canvasGo.transform, titleFont, 20, new Color (1f, 0.85f, 0.4f, 1f), TextAnchor.MiddleCenter);
-		place (toastText.rectTransform, new Vector2 (0.5f, 1f), new Vector2 (0f, -70f), new Vector2 (900f, 40f), new Vector2 (0.5f, 1f));
-		toastText.gameObject.AddComponent<Shadow> ().effectColor = new Color (0f, 0f, 0f, 0.8f);
-		toastText.raycastTarget = false;
-		toastText.gameObject.SetActive (false);
+		// toast: a small blue panel (lives outside the book so it shows during play)
+		GameObject toast = ui ("Toast", canvasGo.transform);
+		place ((RectTransform)toast.transform, new Vector2 (0.5f, 1f), new Vector2 (0f, -60f), new Vector2 (620f, 56f), new Vector2 (0.5f, 1f));
+		Image toastImage = toast.AddComponent<Image> ();
+		bluePanel (toastImage, panelSprite);
+		toastImage.raycastTarget = false;
+		toastGroup = toast.AddComponent<CanvasGroup> ();
+		toastGroup.interactable = false;
+		toastGroup.blocksRaycasts = false;
+		toastText = text ("Text", toast.transform, bodyFont, 18, Color.white, TextAnchor.MiddleCenter);
+		stretch (toastText.rectTransform, Vector2.zero, Vector2.one, new Vector2 (18f, 6f), new Vector2 (-18f, -6f));
+		toast.SetActive (false);
 
 		root = ui ("RecipeBook", canvasGo.transform);
 		stretch ((RectTransform)root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -444,12 +470,9 @@ public class RecipeBookUI : MonoBehaviour {
 
 		GameObject window = ui ("Window", root.transform);
 		place ((RectTransform)window.transform, new Vector2 (0.5f, 0.5f), Vector2.zero, new Vector2 (1100f, 600f), new Vector2 (0.5f, 0.5f));
-		window.AddComponent<Image> ().color = new Color (0.085f, 0.075f, 0.105f, 0.97f);
-		Outline border = window.AddComponent<Outline> ();
-		border.effectColor = new Color (0.55f, 0.1f, 0.08f, 1f);
-		border.effectDistance = new Vector2 (2f, -2f);
+		bluePanel (window.AddComponent<Image> (), frameSprite);
 
-		Text title = text ("Title", window.transform, titleFont, 34, new Color (0.85f, 0.15f, 0.1f, 1f), TextAnchor.MiddleLeft);
+		Text title = text ("Title", window.transform, titleFont, 32, Color.white, TextAnchor.MiddleLeft);
 		stretch (title.rectTransform, new Vector2 (0f, 1f), new Vector2 (0.6f, 1f), new Vector2 (24f, -58f), new Vector2 (0f, -8f));
 		title.text = "Recipe Book";
 
@@ -459,16 +482,19 @@ public class RecipeBookUI : MonoBehaviour {
 		Text hint = text ("Hint", window.transform, bodyFont, 13, MutedText, TextAnchor.MiddleCenter);
 		stretch (hint.rectTransform, new Vector2 (0f, 0f), new Vector2 (1f, 0f), new Vector2 (0f, 6f), new Vector2 (0f, 30f));
 		hint.text = "W/S or Up/Down: browse      Esc: back";
+		stretch (hint.rectTransform, new Vector2 (0f, 0f), new Vector2 (1f, 0f), new Vector2 (0f, 10f), new Vector2 (0f, 34f));
 
 		GameObject back = ui ("Back", window.transform);
-		place ((RectTransform)back.transform, new Vector2 (1f, 0f), new Vector2 (-20f, 6f), new Vector2 (110f, 26f), new Vector2 (1f, 0f));
-		back.AddComponent<Image> ().color = new Color (0.55f, 0.1f, 0.08f, 0.9f);
+		place ((RectTransform)back.transform, new Vector2 (1f, 0f), new Vector2 (-24f, 8f), new Vector2 (110f, 30f), new Vector2 (1f, 0f));
+		back.AddComponent<Image> ().color = new Color (1f, 1f, 1f, 0f);   // invisible hit area, like the pause menu buttons
 		Button backButton = back.AddComponent<Button> ();
+		backButton.transition = Selectable.Transition.None;
 		backButton.navigation = new Navigation { mode = Navigation.Mode.None };
 		backButton.onClick.AddListener (close);
-		Text backLabel = text ("Label", back.transform, titleFont, 16, Color.white, TextAnchor.MiddleCenter);
+		Text backLabel = text ("Label", back.transform, bodyFont, 20, Color.white, TextAnchor.MiddleCenter);
 		stretch (backLabel.rectTransform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 		backLabel.text = "Back";
+		back.AddComponent<PauseButton> ().buttonText = backLabel;   // yellow on hover, as in the pause menu
 
 		emptyText = text ("Empty", window.transform, bodyFont, 18, MutedText, TextAnchor.MiddleCenter);
 		stretch (emptyText.rectTransform, Vector2.zero, Vector2.one, new Vector2 (40f, 40f), new Vector2 (-40f, -60f));
@@ -476,16 +502,17 @@ public class RecipeBookUI : MonoBehaviour {
 
 		// left: scrolling list of discovered items
 		listScroll = scrollArea ("List", window.transform, out listContent);
+		listScroll.gameObject.AddComponent<Image> ().color = InsetColor;
 		stretch ((RectTransform)listScroll.transform, new Vector2 (0f, 0f), new Vector2 (0f, 1f), new Vector2 (20f, 36f), new Vector2 (360f, -66f));
 
 		// right: details
 		detailPanel = ui ("Detail", window.transform);
 		stretch ((RectTransform)detailPanel.transform, Vector2.zero, Vector2.one, new Vector2 (384f, 36f), new Vector2 (-20f, -66f));
-		detailPanel.AddComponent<Image> ().color = new Color (1f, 1f, 1f, 0.03f);
+		detailPanel.AddComponent<Image> ().color = InsetColor;
 
 		GameObject iconBox = ui ("IconBox", detailPanel.transform);
 		place ((RectTransform)iconBox.transform, new Vector2 (0f, 1f), new Vector2 (16f, -16f), new Vector2 (140f, 140f), new Vector2 (0f, 1f));
-		iconBox.AddComponent<Image> ().color = new Color (0f, 0f, 0f, 0.35f);
+		iconBox.AddComponent<Image> ().color = new Color (0f, 0f, 0f, 0.25f);
 		detailIcon = ui ("Icon", iconBox.transform).AddComponent<Image> ();
 		stretch (detailIcon.rectTransform, Vector2.zero, Vector2.one, new Vector2 (10f, 10f), new Vector2 (-10f, -10f));
 		detailIcon.preserveAspect = true;
@@ -508,12 +535,12 @@ public class RecipeBookUI : MonoBehaviour {
 		sh.childForceExpandWidth = false;
 		sh.childForceExpandHeight = false;
 
-		detailDesc = text ("Description", detailPanel.transform, bodyFont, 16, new Color (0.88f, 0.86f, 0.9f, 1f), TextAnchor.UpperLeft);
+		detailDesc = text ("Description", detailPanel.transform, bodyFont, 16, Color.white, TextAnchor.UpperLeft);
 		stretch (detailDesc.rectTransform, new Vector2 (0f, 1f), new Vector2 (1f, 1f), new Vector2 (172f, -204f), new Vector2 (-16f, -90f));
 		detailDesc.horizontalOverflow = HorizontalWrapMode.Wrap;
 		detailDesc.verticalOverflow = VerticalWrapMode.Truncate;
 
-		combosLabel = text ("MadeFrom", detailPanel.transform, titleFont, 18, new Color (0.85f, 0.15f, 0.1f, 1f), TextAnchor.LowerLeft);
+		combosLabel = text ("Ingredients", detailPanel.transform, titleFont, 18, Color.white, TextAnchor.LowerLeft);
 		stretch (combosLabel.rectTransform, new Vector2 (0f, 1f), new Vector2 (1f, 1f), new Vector2 (16f, -236f), new Vector2 (-16f, -208f));
 
 		ScrollRect combos = scrollArea ("Combos", detailPanel.transform, out combosContent);
@@ -550,6 +577,17 @@ public class RecipeBookUI : MonoBehaviour {
 		scroll.viewport = (RectTransform)viewport.transform;
 		scroll.content = content;
 		return scroll;
+	}
+
+	// The game's blue 9-sliced panel look
+	static void bluePanel (Image image, Sprite sprite) {
+		if (sprite != null) {
+			image.sprite = sprite;
+			image.type = Image.Type.Sliced;
+			image.color = Color.white;
+		} else {
+			image.color = new Color (0.16f, 0.16f, 0.5f, 0.97f);
+		}
 	}
 
 	static GameObject ui (string name, Transform parent) {
