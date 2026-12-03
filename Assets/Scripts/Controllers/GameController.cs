@@ -57,6 +57,7 @@ public class GameController : MonoBehaviour {
 	private const bool StoryVictoryEnabled = false;
 	// Standard game: story dialog for the current night's siege, timed from its wave (see scheduleNightCues)
 	private List<Cinematic> nightCues = new List<Cinematic> ();
+	private DawnSky dawnSky;
 
 	[Header("Audio Control")]
 	public MusicController musicPlayer;
@@ -247,6 +248,8 @@ public class GameController : MonoBehaviour {
 		gameObject.AddComponent<RecipeBookUI> ();
 		//Front door scavenging menu (standard game, downtime)
 		gameObject.AddComponent<ScavengeUI> ();
+		//Dawn sky that fades in when a night is survived (standard game)
+		dawnSky = gameObject.AddComponent<DawnSky> ();
 
 		timer = 0.0f;
 		timerRunning = true;
@@ -937,6 +940,11 @@ public class GameController : MonoBehaviour {
 
 	// "Night N" title card, shown when the player wakes up. Cloned from the death text so it uses
 	// the same font, canvas and colour.
+	// Back to the night sky at once (Bed calls this while the screen is black)
+	public void setNightSky() {
+		if (dawnSky != null) dawnSky.setNight ();
+	}
+
 	public void showNightTitle(int night) {
 		showTitleCard ("Night " + night.ToString ());
 	}
@@ -1344,6 +1352,7 @@ public class GameController : MonoBehaviour {
 			yield return new WaitForSeconds (4.0f);
 			if (gameMode == "story") {
 				showTitleCard ("Night " + (SpawnMap.getNight () - 1).ToString () + " Survived");   // buildWave already advanced the night
+				dawnSky.fadeToDawn ();
 			}
 			changePhase ("downtime");
 			yield break;

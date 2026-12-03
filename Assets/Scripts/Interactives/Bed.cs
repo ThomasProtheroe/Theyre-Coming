@@ -69,6 +69,7 @@ public class Bed : Interactive {
 		soundCon.playPriorityOneShot (sleepSound);
 		gameCon.miscFadeOut(0.005f);
 		yield return new WaitForSeconds (4.0f);
+		gameCon.setNightSky ();   // the screen is black now: wake up to night again
 
 		// Dream line for this night; after the scripted ones run out (sleep1-sleep7), fall back to
 		// generic "sleep" lines from DialogMaster.csv if there are any, otherwise sleep without one.
