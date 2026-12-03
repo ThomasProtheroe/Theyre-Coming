@@ -938,16 +938,21 @@ public class GameController : MonoBehaviour {
 	// "Night N" title card, shown when the player wakes up. Cloned from the death text so it uses
 	// the same font, canvas and colour.
 	public void showNightTitle(int night) {
+		showTitleCard ("Night " + night.ToString ());
+	}
+
+	// Large centred card in the death-text style ("Night N", "Night N Survived")
+	public void showTitleCard(string title) {
 		if (gameOverText == null) {
 			return;
 		}
-		StartCoroutine (NightTitleCard (night));
+		StartCoroutine (TitleCard (title));
 	}
 
-	IEnumerator NightTitleCard(int night) {
+	IEnumerator TitleCard(string title) {
 		Text card = Instantiate (gameOverText, gameOverText.transform.parent);
-		card.name = "NightTitleText";
-		card.text = "Night " + night.ToString ();
+		card.name = "TitleCardText";
+		card.text = title;
 		card.fontSize = 72;
 		card.alignment = TextAnchor.MiddleCenter;
 		card.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -1337,6 +1342,9 @@ public class GameController : MonoBehaviour {
 				yield break;
 			}
 			yield return new WaitForSeconds (4.0f);
+			if (gameMode == "story") {
+				showTitleCard ("Night " + (SpawnMap.getNight () - 1).ToString () + " Survived");   // buildWave already advanced the night
+			}
 			changePhase ("downtime");
 			yield break;
 		}
