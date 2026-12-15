@@ -126,7 +126,7 @@ public static class SpawnMap {
 				}
 			}
 			int spitterCount = 0;
-			if (spitterChance > 0f) {
+			if (spitterChance > 0f && groupSize > 0) {   // only if a normal zombie is left to convert
 				if (Random.Range(0f, 1f) < spitterChance) {
 					spitterCount ++;
 					groupSize --;

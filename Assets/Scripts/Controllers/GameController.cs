@@ -435,7 +435,6 @@ public class GameController : MonoBehaviour {
 	}
 
 	private void checkForEnemySpawns() {
-		Debug.Log(timer);
 		if (timer >= nextSpawn.spawnTime) {
 			if (nextSpawn.enemyType != Constants.ENEMY_TYPE_BOSS) {
 				for (int i = 0; i < nextSpawn.spawnCount; i++) {

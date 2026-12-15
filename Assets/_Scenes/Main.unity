@@ -7420,7 +7420,6 @@ GameObject:
   - component: {fileID: 542195602}
   - component: {fileID: 542195604}
   - component: {fileID: 542195603}
-  - component: {fileID: 542195605}
   m_Layer: 23
   m_Name: Background
   m_TagString: Untagged
@@ -66730,20 +66729,6 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
---- !u!114 &542195605
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 542195601}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8cf72325fc5f34d41b265c978f179389, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  clip: {fileID: 0}
-  volume: 0
 --- !u!1 &542641782
 GameObject:
   m_ObjectHideFlags: 0
