@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class FirstAidStation : Interactive {
 
-	private PlayerController playerCon;
+	private PlayerController user;   //whoever is healing right now, null when free
 	private GameController gameCon;
 	private SoundController soundCon;
 	[SerializeField]
@@ -32,7 +32,6 @@ public class FirstAidStation : Interactive {
 	// Use this for initialization
 	void Start () {
 		healthRemaining = capacity / 2;  //Rounded down implicitly
-		playerCon = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
 		gameCon = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 		emptyDialog = new Dialog ("That's the last of the med supplies. Not good.");
@@ -50,7 +49,8 @@ public class FirstAidStation : Interactive {
 		}
 	}
 
-	public void interact() {
+	public void interact(PlayerController player) {
+		user = player;
 		startHealTimer ();
 	}
 
@@ -62,6 +62,7 @@ public class FirstAidStation : Interactive {
 	}
 
 	public void finishUse() {
+		PlayerController playerCon = user;
 		cancelUse ();
 		soundCon.playPriorityOneShot (healSound);
 
@@ -86,18 +87,23 @@ public class FirstAidStation : Interactive {
 	}
 
 	public void cancelUse() {
+		user = null;
 		healTimer = 0.0f;
 		outerBar.enabled = false;
 		innerBar.enabled = false;
 		cancelText.SetActive (false);
 	}
 
-	public bool canUse() {
+	public bool canUse(PlayerController player) {
+		if (user != null && user != player) {
+			return false;
+		}
+
 		string phase = gameCon.getPhase ();
 		//Downtime only, except in endless (which has no downtime): usable any time there
 		bool phaseAllows = phase == "downtime" || gameCon.getGameMode () == "endless";
 
-		if (healthRemaining > 0 && (int)playerCon.stamina >= getStaminaCost() && phaseAllows && playerCon.health < playerCon.maxHealth) {
+		if (healthRemaining > 0 && (int)player.stamina >= getStaminaCost() && phaseAllows && player.health < player.maxHealth) {
 			return true;
 		} else {
 			return false;
@@ -109,6 +115,16 @@ public class FirstAidStation : Interactive {
 		healthRemaining = Mathf.Min (capacity, healthRemaining + amount);
 	}
 
+	//A copy of the station's progress bar and its prompt text, for the co-op revive bar
+	public void copyProgressBar(Transform parent, out Image outer, out Image inner, out GameObject label) {
+		outer = Instantiate (outerBar, parent, false);
+		inner = Instantiate (innerBar, parent, false);
+		label = Instantiate (cancelText, parent, false);
+		outer.enabled = false;
+		inner.enabled = false;
+		label.SetActive (false);
+	}
+
 	public Sprite getStationSprite() {
 		SpriteRenderer r = GetComponent<SpriteRenderer> ();
 		return r != null ? r.sprite : null;
@@ -118,8 +134,8 @@ public class FirstAidStation : Interactive {
 		return Constants.STAMINA_COST_FIRSTAID;
 	}
 
-	override public void updateHighlightColor() {
-		if (canUse()) {
+	override public void updateHighlightColor(PlayerController player) {
+		if (canUse(player)) {
 			GetComponent<SpriteOutline> ().color = positiveColor;
 		} else {
 			GetComponent<SpriteOutline> ().color = negativeColor;

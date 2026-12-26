@@ -7,17 +7,30 @@ public class Interactive : MonoBehaviour
 	protected Color negativeColor = new Color (0.825f, 0.0f, 0.0f);
 	protected Color positiveColor = new Color(0.08f, 1.0f, 0.04f);
 
-	public void enableHighlight() {
+	//Players currently highlighting this: the outline stays on until the last one moves away
+	private readonly HashSet<PlayerController> highlighters = new HashSet<PlayerController> ();
+
+	public void enableHighlight(PlayerController user) {
+		highlighters.RemoveWhere (p => p == null);
+		bool alreadyOn = highlighters.Count > 0;
+		highlighters.Add (user);
+		if (alreadyOn) {
+			return;
+		}
 		GetComponent<SpriteOutline> ().enabled = true;
 		StartCoroutine ("highlightGlow");
 	}
 
-	public void disableHighlight() {
+	public void disableHighlight(PlayerController user) {
+		highlighters.Remove (user);
+		if (highlighters.Count > 0) {
+			return;
+		}
 		StopCoroutine ("highlightGlow");
 		GetComponent<SpriteOutline> ().enabled = false;
 	}
 
-	public virtual void updateHighlightColor() {
+	public virtual void updateHighlightColor(PlayerController user) {
 		
 	}
 

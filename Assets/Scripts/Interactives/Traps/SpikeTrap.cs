@@ -74,7 +74,6 @@ public class SpikeTrap : Trap {
 
 		if (autoDeploy == false)
 		{
-			playerCon = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerController> ();
 			playerCon.alignHands ();
 			playerCon.showPlayerHands ();
 

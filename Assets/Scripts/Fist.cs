@@ -19,7 +19,7 @@ public class Fist : MonoBehaviour {
 
 	// Use this for initialization
 	void Start () {
-		player = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
+		player = GetComponentInParent<PlayerController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 		damage = player.punchDamage;
 		knockback = 0;

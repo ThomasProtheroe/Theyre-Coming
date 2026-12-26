@@ -99,8 +99,6 @@ public class GameController : MonoBehaviour {
 
 	private Dictionary<string, Dictionary<string, string>> pathfindingMap;
 
-	private GameObject player;
-	private PlayerController playerCon;
 	private SpawnInstance nextSpawn;
 	private Cinematic nextCinematic;
 
@@ -139,6 +137,11 @@ public class GameController : MonoBehaviour {
 		//Standard game: strip the house down to the items marked keepInStory (runs before any item's Start)
 		if (getGameMode () == "story") {
 			removeUnkeptItems ();
+		}
+
+		//Local co-op is endless only for now
+		if (getGameMode () == "endless" && Scenes.getParam ("players") == "2") {
+			CoopController.setUp (this, mainCamera, inventoryPanel, (RectTransform)descriptionPanel.transform.parent);
 		}
 	}
 
@@ -203,8 +206,6 @@ public class GameController : MonoBehaviour {
 	void Start () {
 		getGameMode ();
 
-		player = GameObject.FindGameObjectWithTag ("Player");
-		playerCon = player.GetComponent<PlayerController> ();
                             
 		SpawnMap.setMode(gameMode);
 		if (gameMode == "story") {
@@ -333,7 +334,7 @@ public class GameController : MonoBehaviour {
 		
 
 		//Skip cinematics when button is pressed
-		if (currentCinematic != null && Input.GetButtonDown ("interact")) {
+		if (currentCinematic != null && PlayerControls.anyInteract ()) {
 			switch (currentCinematic) {
 			case "playIntro":
 				StopCoroutine ("playIntro");
@@ -373,7 +374,7 @@ public class GameController : MonoBehaviour {
 			} else if (Input.GetKeyDown ("y")) {
 				spawnBoss (spawnZones[0]);
 			} else if (Input.GetKeyDown ("i")) {
-				MysteryButton newMysteryButton = Instantiate (mysteryButton, player.transform.position, Quaternion.identity);
+				MysteryButton newMysteryButton = Instantiate (mysteryButton, Players.First.transform.position, Quaternion.identity);
 				newMysteryButton.drop ();
 			}
 		}
@@ -578,23 +579,24 @@ public class GameController : MonoBehaviour {
 
    
         public void clearCorpses() {
-		PlayerController playerCon = player.GetComponent<PlayerController> ();
-
-
 		while (corpseCount > maxCorpseCount) {
-			//Pick a random area, excluding the players current area so they don't see the despawns
+			//Pick a random area, excluding any a player is in so they don't see the despawns
 			List<string> keyList = new List<string> (corpseDict.Keys);
-			keyList.Remove(playerCon.currentArea.name);
-			List<EnemyCorpse> corpseList = corpseDict [keyList [UnityEngine.Random.Range (0, keyList.Count)]];
+			foreach (PlayerController p in Players.All) {
+				keyList.Remove(p.currentArea.name);
+			}
+			if (keyList.Count == 0) {
+				return;
+			}
+			string areaName = keyList [UnityEngine.Random.Range (0, keyList.Count)];
+			List<EnemyCorpse> corpseList = corpseDict [areaName];
 			GameObject targetCorpse = corpseList [0].gameObject;
 			corpseList.RemoveAt(0);
 			Destroy(targetCorpse);
 			corpseCount--;
 
 			if (corpseList.Count == 0) {
-				corpseDict.Remove (playerCon.currentArea.name);
-			} else {
-				corpseDict [playerCon.currentArea.name] = corpseList;
+				corpseDict.Remove (areaName);
 			}
 		}
 	}
@@ -670,21 +672,61 @@ public class GameController : MonoBehaviour {
 		pathfindingMap.Add ("Garage", garageMap);
 	}
 
-	public Transition findRouteToPlayer(Area currentArea) {
-		return searchForPlayer(currentArea);
+	//The closest player still standing, for an enemy in the given area: fewest doors away first, then
+	//distance. Sticks with the current target when it's a near tie, so enemies don't dither in between.
+	public PlayerController findClosestPlayer(Area from, Vector3 position, PlayerController current) {
+		const float doorPenalty = 1000f, tie = 0.3f;
+		PlayerController best = null;
+		float bestDistance = float.MaxValue;
+		float currentDistance = float.MaxValue;
+		foreach (PlayerController p in Players.All) {
+			if (p.isDead) {
+				continue;
+			}
+			float distance = countDoors (from, p.currentArea) * doorPenalty + Mathf.Abs (p.transform.position.x - position.x);
+			if (p == current) {
+				currentDistance = distance;
+			}
+			if (distance < bestDistance) {
+				best = p;
+				bestDistance = distance;
+			}
+		}
+		if (best == null) {
+			return current != null ? current : Players.First;
+		}
+		return currentDistance - bestDistance < tie ? current : best;
 	}
 
-	private Transition searchForPlayer(Area startingArea) {
-		//Before we go mapping out a route, check if player is in an adjacent area (saves a lot of time if they are)
+	//Doors on the way from one area to another (a large number if there's no way through)
+	private int countDoors(Area from, Area to) {
+		int doors = 0;
+		while (from != to) {
+			Transition next = findRoute (from, to);
+			if (next == null || ++doors > 10) {
+				return 99;
+			}
+			from = next.sibling.transform.parent.GetComponent<Area> ();
+		}
+		return doors;
+	}
+
+	//The door to take from one area to get to another, null if there's no way
+	public Transition findRoute(Area startingArea, Area targetArea) {
+		//Before we go mapping out a route, check if it is an adjacent area (saves a lot of time if so)
 		foreach (Transition transition in startingArea.transitions) {
-			if (playerCon.currentArea == transition.sibling.transform.parent.GetComponent<Area> ()) {
+			if (targetArea == transition.sibling.transform.parent.GetComponent<Area> ()) {
 				//Hooray!
 				return transition;
 			}
 		}
 
 		//Dammit. Ok, let's go find the best route to get to them using our hackish spawn map
-		string transitionName = pathfindingMap[startingArea.name][playerCon.currentArea.name];
+		Dictionary<string, string> routes;
+		string transitionName;
+		if (!pathfindingMap.TryGetValue (startingArea.name, out routes) || !routes.TryGetValue (targetArea.name, out transitionName)) {
+			return null;
+		}
 		Transition target = null;
 		foreach(Transition transition in startingArea.transitions) {
 			if (transition.name == transitionName) {
@@ -696,7 +738,9 @@ public class GameController : MonoBehaviour {
 	}
 
 	public void shakeCamera(float duration, float intensity) {
-		mainCamera.GetComponent<CameraShake> ().startShaking(duration, intensity);
+		foreach (PlayerController p in Players.All) {
+			p.view.GetComponent<CameraShake> ().startShaking(duration, intensity);
+		}
 	}
 
 	public void showDialog(Dialog dialog) {
@@ -753,10 +797,29 @@ public class GameController : MonoBehaviour {
 		);
 	}
 
+	private void setCinematicControl(bool flag) {
+		foreach (PlayerController p in Players.All) {
+			p.enableCinematicControl (flag);
+		}
+	}
+
+	//Cinematics move both players together
+	private void setPlayersMoving(float direction) {
+		foreach (PlayerController p in Players.All) {
+			p.moveInput = direction;
+		}
+	}
+
+	private void flipPlayers() {
+		foreach (PlayerController p in Players.All) {
+			p.flipPlayer ();
+		}
+	}
+
 	private void startIntro() {
 		skipText.gameObject.SetActive (true);
 
-		playerCon.enableCinematicControl (true);
+		setCinematicControl (true);
 
 		StartCoroutine ("introFade");
 		StartCoroutine ("playIntro");
@@ -774,12 +837,12 @@ public class GameController : MonoBehaviour {
 			firstTutorialPanel.GetComponent<TutorialPanel> ().showTutorialPanel();
 		}
 			
-		playerCon.enableCinematicControl (false);
+		setCinematicControl (false);
 		currentCinematic = null;
 	}
 
 	public void startElevatorCinematic() {
-		playerCon.enableCinematicControl (true);
+		setCinematicControl (true);
 
 		StartCoroutine ("playElevatorDialog");
 	}
@@ -816,7 +879,9 @@ public class GameController : MonoBehaviour {
 		musicPlayer.updateVolume(masterVolume * musicVolume);
 
 		soundCon.updateVolume(masterVolume * effectsVolume);
-		playerCon.updateVolume (masterVolume * effectsVolume);
+		foreach (PlayerController p in Players.All) {
+			p.updateVolume (masterVolume * effectsVolume);
+		}
 	}
 
 	private void endGameCalculations() {
@@ -1002,11 +1067,11 @@ public class GameController : MonoBehaviour {
 		currentCinematic = "playIntro";
 
 		soundCon.playEnvironmentalSound(cinematicSounds[0], false);
-		playerCon.moveInput = -1.0f;
+		setPlayersMoving (-1.0f);
 
 		yield return new WaitForSeconds (0.7f);
 
-		playerCon.moveInput = 0.0f;
+		setPlayersMoving (0.0f);
 
 		yield return new WaitForSeconds (1.0f);
 
@@ -1014,7 +1079,7 @@ public class GameController : MonoBehaviour {
 
 		yield return new WaitForSeconds (5.0f);
 
-		playerCon.flipPlayer ();
+		flipPlayers ();
 
 		yield return new WaitForSeconds (1.0f);
 
@@ -1022,7 +1087,7 @@ public class GameController : MonoBehaviour {
 
 		yield return new WaitForSeconds (5.0f);
 
-		playerCon.flipPlayer ();
+		flipPlayers ();
 
 		yield return new WaitForSeconds (1.0f);
 
@@ -1042,11 +1107,11 @@ public class GameController : MonoBehaviour {
 
 		yield return new WaitForSeconds (6.0f);
 
-		playerCon.flipPlayer ();
+		flipPlayers ();
 
 		yield return new WaitForSeconds (2.5f);
 
-		playerCon.flipPlayer ();
+		flipPlayers ();
 
 		yield return new WaitForSeconds (2.5f);
 
@@ -1099,6 +1164,8 @@ public class GameController : MonoBehaviour {
 		//Darken screen except for Item and description boxes
 		Vector3 target = GameObject.FindGameObjectWithTag("CanvasCenter").transform.position;
 		Vector3 restingPosition = descriptionPanel.transform.position;
+		GameObject inventoryPanel = item.playerCon != null && item.playerCon.inventoryPanel != null ? item.playerCon.inventoryPanel : this.inventoryPanel;
+		Vector3 inventoryRest = inventoryPanel.transform.position;
 		SpriteRenderer sprite = blackFade.GetComponent<SpriteRenderer> ();
 		Color startColor = sprite.color;
 		startColor.a = 0.0f;
@@ -1182,10 +1249,12 @@ public class GameController : MonoBehaviour {
 
 			//Return UI to original position
 			descriptionPanel.transform.position = Vector3.MoveTowards(descriptionPanel.transform.position, new Vector3(descriptionPanel.transform.position.x, restingPosition.y), 3.0f);
-			inventoryPanel.transform.position = Vector3.MoveTowards(inventoryPanel.transform.position, new Vector3(inventoryPanel.transform.position.x, restingPosition.y), 3.0f);
+			inventoryPanel.transform.position = Vector3.MoveTowards(inventoryPanel.transform.position, new Vector3(inventoryPanel.transform.position.x, inventoryRest.y), 3.0f);
 
 			yield return null;
 		}
+		descriptionPanel.transform.position = restingPosition;
+		inventoryPanel.transform.position = inventoryRest;
 		blackFade.SetActive (false);
 
 		Time.timeScale = 1.0f;
@@ -1333,12 +1402,12 @@ public class GameController : MonoBehaviour {
 	}
 
 	IEnumerator CheckNightEnd() {
-		if (noMoreEnemySpawns && !playerCon.isDead && enemies.Count == 0) {
+		if (noMoreEnemySpawns && Players.anyStanding () && enemies.Count == 0) {
 			if (gameMode == "endless") {
 				//Endless: no downtime. After a short (unannounced) break the next, harder wave starts.
 				//buildWave schedules its first group WaveLeadTime after it's built.
 				yield return new WaitForSeconds (Mathf.Max (0f, endlessWaveBreak - SpawnMap.WaveLeadTime));
-				if (!playerCon.isDead && !isGameOver) {
+				if (Players.anyStanding () && !isGameOver) {
 					startNextEndlessWave ();
 				}
 				StartCoroutine ("CheckNightEnd");
@@ -1363,7 +1432,7 @@ public class GameController : MonoBehaviour {
 	}
 
 	IEnumerator CheckVictory() {
-		if (noMoreEnemySpawns && bossKilled && !playerCon.isDead && enemies.Count == 0) {
+		if (noMoreEnemySpawns && bossKilled && Players.anyStanding () && enemies.Count == 0) {
 			victoryFade ();
 			yield break;
 		}

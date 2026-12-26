@@ -14,7 +14,7 @@ public class FrontDoor : Interactive {
 	[SerializeField]
 	private Sprite playerPortrait;
 	private GameController gameCon;
-	private PlayerController playerCon;
+	private PlayerController user;
 
 	private bool warningPlayed;
 
@@ -29,7 +29,6 @@ public class FrontDoor : Interactive {
 	void Start() {
 		originalPosition = transform.localPosition;
 		gameCon = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
-		playerCon = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
 		warningString = "The streets outside are crawling with those things. I won't last 2 minutes out there...";
 		Invoke ("enableWarning", 5.0f);
 	}
@@ -37,7 +36,8 @@ public class FrontDoor : Interactive {
 	// (The "streets are crawling" warning used to play when walking near the door; it now plays
 	// only when the door is used during a siege, see OpenScavenge.)
 
-	public void interact() {
+	public void interact(PlayerController player) {
+		user = player;
 		OpenScavenge ();
 	}
 
@@ -48,7 +48,7 @@ public class FrontDoor : Interactive {
 
 	private void OpenScavenge() {
 		if (canScavenge ()) {
-			ScavengeUI.openFor (this);
+			ScavengeUI.openFor (this, user);
 		} else {
 			if (gameCon.getPhase () == "siege") {
 				gameCon.showDialog (new Dialog (warningString, null, 5.0f));
@@ -59,10 +59,12 @@ public class FrontDoor : Interactive {
 
 	//PlayerController marks the player busy before interact(); release them when done
 	public void finishUse() {
-		playerCon.isBusy = false;
+		if (user != null) {
+			user.isBusy = false;
+		}
 	}
 
-	override public void updateHighlightColor() {
+	override public void updateHighlightColor(PlayerController user) {
 		if (canScavenge ()) {
 			GetComponent<SpriteOutline> ().color = positiveColor;
 		} else {

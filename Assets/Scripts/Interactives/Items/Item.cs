@@ -87,10 +87,14 @@ public class Item : Interactive {
 	protected SpriteRenderer sprite;
 	protected SoundController soundController;
 
-	[HideInInspector]
+	//Whoever holds the item, or last held it (player 1 until someone picks it up)
+	[System.NonSerialized]
 	public GameObject player;
-	[HideInInspector]
+	[System.NonSerialized]
 	public PlayerController playerCon;
+	//Set while a player is crafting with this item, so the other can't take it mid-craft
+	[System.NonSerialized]
+	public PlayerController claimedBy;
 	[HideInInspector]
 	protected GameController gameController;
 
@@ -99,13 +103,25 @@ public class Item : Interactive {
 
 	// Use this for initialization
 	protected virtual void Start () {
-		player = GameObject.FindGameObjectWithTag("Player");
-		playerCon = player.GetComponent<PlayerController> ();
+		//May already be in someone's hands: crafted items are picked up before Start runs
+		if (playerCon == null) {
+			setOwner (Players.First);
+		}
 		soundController = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 		gameController = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
 		//Don't escape newline characters in item description
 		description = description.Replace ("\\n", "\n");
 		sprite = GetComponent<SpriteRenderer> ();
+	}
+
+	public void setOwner(PlayerController owner) {
+		playerCon = owner;
+		player = owner != null ? owner.gameObject : null;
+	}
+
+	//Free for this player to pick up or craft with?
+	public bool isAvailableTo(PlayerController user) {
+		return !isHeld && (claimedBy == null || claimedBy == user);
 	}
 
 	public void manualStart() {
@@ -198,8 +214,8 @@ public class Item : Interactive {
 		skipBounceCheck = count;
 	}
 
-	override public void updateHighlightColor() {
-		GameObject heldItem = playerCon.heldItem;
+	override public void updateHighlightColor(PlayerController user) {
+		GameObject heldItem = user.heldItem;
 		if (heldItem) {
 			if (!RecipeBook.canCraft(type, heldItem.GetComponent<Item>().type)) {
 				//Can't combine these items
@@ -207,7 +223,7 @@ public class Item : Interactive {
 			} else {
 				int cost = RecipeBook.getCraftingCost (type, heldItem.GetComponent<Item>().type, gameController.getPhase());
 
-				if (cost > (int)playerCon.stamina) {
+				if (cost > (int)user.stamina) {
 					GetComponent<SpriteOutline> ().color = negativeColor;
 				} else {
 					GetComponent<SpriteOutline> ().color = positiveColor;
@@ -230,7 +246,11 @@ public class Item : Interactive {
 		}
 	}
 
-	public void pickupItem(bool playerFlipX, bool playSound=true) {
+	public void pickupItem(PlayerController owner, bool playSound=true) {
+		bool playerFlipX = owner.playerSprite.flipX;
+		setOwner (owner);
+		claimedBy = null;
+
 		if (hiddenItem != null) {
 			hiddenItem.transform.parent = null;
 			hiddenItem.SetActive(true);
@@ -255,7 +275,7 @@ public class Item : Interactive {
 			
 		gameObject.layer = 16;
 		//Sometimes while manually instantiating prefabs Start() has not yet been called
-		if (!playerCon) {
+		if (sprite == null) {
 			Start ();
 		}
 		sprite.sortingLayerName = playerCon.playerSprite.sortingLayerName;

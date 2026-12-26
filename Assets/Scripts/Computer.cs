@@ -4,13 +4,11 @@ using UnityEngine;
 
 public class Computer : Interactive {
 
-	private PlayerController playerCon;
 	private GameController gameCon;
 	private SoundController soundCon;
 
 	// Use this for initialization
 	void Start () {
-		playerCon = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
 		gameCon = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 	}
@@ -20,14 +18,14 @@ public class Computer : Interactive {
 		
 	}
 
-	public void interact() {
+	public void interact(PlayerController user) {
 		OpenInternet ();
 	}
 
 	private void OpenInternet() {
 	}
 
-	override public void updateHighlightColor() {
+	override public void updateHighlightColor(PlayerController user) {
 		string phase = gameCon.getPhase();
 		if (phase == "downtime") {
 			GetComponent<SpriteOutline> ().color = positiveColor;

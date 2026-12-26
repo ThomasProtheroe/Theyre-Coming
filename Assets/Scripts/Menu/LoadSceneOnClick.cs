@@ -7,6 +7,7 @@ using UnityEngine.UI;
 public class LoadSceneOnClick : MonoBehaviour {
 
 	public Text title;
+	private int playerCount = 1;
 
 	public void startNewGame() {
 		StartCoroutine ("fadeToBlack", "story");
@@ -17,6 +18,11 @@ public class LoadSceneOnClick : MonoBehaviour {
 	}
 
 	public void startEndlessGame() {
+		StartCoroutine ("fadeToBlack", "endless");
+	}
+
+	public void startEndlessCoopGame() {
+		playerCount = 2;
 		StartCoroutine ("fadeToBlack", "endless");
 	}
 
@@ -45,6 +51,7 @@ public class LoadSceneOnClick : MonoBehaviour {
 			yield return null;
 		}
 
+		Scenes.setParam ("players", playerCount.ToString ());
 		Scenes.Load ("Main", "gameMode", mode);
 	}
 }

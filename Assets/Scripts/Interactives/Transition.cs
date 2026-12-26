@@ -6,8 +6,9 @@ public class Transition : Interactive {
 
 	[HideInInspector]
 	public bool inUse;
-	[HideInInspector]
-	public bool inUseByPlayer;
+	//Players on their way through, counted on both doors of the pair
+	private int playersTravelling;
+	public bool inUseByPlayer { get { return playersTravelling > 0; } }
 	[HideInInspector]
 	public bool firstOpenAttempt;
 	[Header("General Settings")]
@@ -39,16 +40,12 @@ public class Transition : Interactive {
 	[HideInInspector]
 	public Trap readiedTrap;
 	protected Animator anim;
-	protected GameObject player;
-	private GameObject mainCamera;
 	protected GameController gc;
 	protected SoundController soundCon;
 	protected MusicController musicCon;
 
 	// Use this for initialization
 	protected virtual void Start () {
-		player = GameObject.FindGameObjectWithTag("Player");
-		mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
 		anim = gameObject.GetComponent<Animator> ();
 		gc = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
@@ -67,9 +64,9 @@ public class Transition : Interactive {
 		}
 	}
 
-	public void playerTravel() {
+	public void playerTravel(PlayerController traveller) {
 		onPlayerTravel ();
-		StartCoroutine ("movePlayer", fadeInterval);
+		StartCoroutine (movePlayer (traveller, fadeInterval));
 	}
 
 	public void enemyTravel(Enemy enemy) {
@@ -146,7 +143,7 @@ public class Transition : Interactive {
 		gc.showDialog (lockedDialog);
 	}
 
-	override public void updateHighlightColor() {
+	override public void updateHighlightColor(PlayerController user) {
 		if (inUse || isLocked) {
 			GetComponent<SpriteOutline> ().color = negativeColor;
 		} else {
@@ -154,14 +151,14 @@ public class Transition : Interactive {
 		}
 	}
 
-	IEnumerator movePlayer(float fadeInterval=0.03f) {
-		PlayerController playerCon = player.GetComponent<PlayerController> ();
+	IEnumerator movePlayer(PlayerController playerCon, float fadeInterval=0.03f) {
+		GameObject player = playerCon.gameObject;
 		SpriteRenderer sprite = player.GetComponent<SpriteRenderer> ();
 		SpriteRenderer itemSprite = null;
 		Color originalItemColor = new Color(255f, 255f, 255f, 255f);
 
-		inUseByPlayer = true;
-		sibling.inUseByPlayer = true;
+		playersTravelling++;
+		sibling.playersTravelling++;
 
 		playOpenSound ();
 
@@ -225,14 +222,12 @@ public class Transition : Interactive {
 			itemSprite.material.color = originalItemColor;
 		}
 
-		mainCamera.transform.position = new Vector3 (player.transform.position.x, mainCamera.transform.position.y, mainCamera.transform.position.z);
-		GameObject parallax = mainCamera.transform.GetChild (0).gameObject;
-		parallax.transform.localPosition = new Vector3 (0.0f, -1.5f, 10.0f);
+		playerCon.view.snap ();
 
 		gc.clearCorpses ();
 
-		inUseByPlayer = false;
-		sibling.inUseByPlayer = false;
+		playersTravelling--;
+		sibling.playersTravelling--;
 
 		playerCon.isBusy = false;
 		playerCon.isInvulnerable = false;

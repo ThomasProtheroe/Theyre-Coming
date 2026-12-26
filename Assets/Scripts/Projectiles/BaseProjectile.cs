@@ -13,12 +13,17 @@ public class BaseProjectile : MonoBehaviour {
 	protected SoundController soundController;
 
 	public virtual void Start() {
-		player = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
+		if (player == null) {
+			player = Players.nearest (transform.position);
+		}
 		soundController = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 	}
 
 	public virtual void fire() {
 		isActive = true;
+		//Fired by whoever is holding the weapon it was loaded in
+		PlayerController shooter = GetComponentInParent<PlayerController> ();
+		player = shooter != null ? shooter : Players.nearest (transform.position);
 		transform.parent = null;
 		onFire ();
 	}

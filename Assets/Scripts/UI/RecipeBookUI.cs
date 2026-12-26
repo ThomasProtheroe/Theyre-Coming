@@ -43,7 +43,6 @@ public class RecipeBookUI : MonoBehaviour {
 	static readonly string[] IngredientFolders = { "Items", "Weapons", "RangedWeapons", "Throwables", "Traps", "Keys", "Projectiles" };
 
 	GameController gameCon;
-	PlayerController playerCon;
 	GameObject pauseMenuButton;
 
 	Font titleFont, bodyFont;
@@ -80,8 +79,6 @@ public class RecipeBookUI : MonoBehaviour {
 	void Start () {
 		instance = this;
 		gameCon = GetComponent<GameController> ();
-		GameObject player = GameObject.FindGameObjectWithTag ("Player");
-		playerCon = player != null ? player.GetComponent<PlayerController> () : null;
 
 		readStyle ();
 		buildEntries ();
@@ -147,7 +144,7 @@ public class RecipeBookUI : MonoBehaviour {
 		if (open) return;
 		open = true;
 		gameCon.pauseMenu.SetActive (false);
-		if (playerCon != null) playerCon.inputBlocked = true;
+		Players.blockInput (true);
 		if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject (null);
 
 		refreshList ();
@@ -161,7 +158,7 @@ public class RecipeBookUI : MonoBehaviour {
 		open = false;
 		closedFrame = Time.frameCount;
 		root.SetActive (false);
-		if (playerCon != null) playerCon.inputBlocked = false;
+		Players.blockInput (false);
 		gameCon.pauseMenu.SetActive (true);
 		if (EventSystem.current != null && pauseMenuButton != null) {
 			EventSystem.current.SetSelectedGameObject (pauseMenuButton);

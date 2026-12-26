@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public class Bed : Interactive {
 
-	private PlayerController playerCon;
+	private PlayerController user;
 	private GameController gameCon;
 	private SoundController soundCon;
 	[SerializeField]
@@ -19,7 +19,6 @@ public class Bed : Interactive {
 
 	// Use this for initialization
 	void Start () {
-		playerCon = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
 		gameCon = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 	}
@@ -29,7 +28,8 @@ public class Bed : Interactive {
 		
 	}
 
-	public void interact() {
+	public void interact(PlayerController player) {
+		user = player;
 		goToBed ();
 	}
 
@@ -51,10 +51,10 @@ public class Bed : Interactive {
 	}
 
 	public void finishUse() {
-		playerCon.isBusy = false;
+		user.isBusy = false;
 	}
 
-	override public void updateHighlightColor() {
+	override public void updateHighlightColor(PlayerController user) {
 		string phase = gameCon.getPhase();
 		if (phase == "downtime") {
 			GetComponent<SpriteOutline> ().color = positiveColor;
@@ -64,7 +64,7 @@ public class Bed : Interactive {
 	}
 
 	IEnumerator GoToBed() {
-		playerCon.hidePlayer();
+		user.hidePlayer();
 		setSleepSprite();
 		soundCon.playPriorityOneShot (sleepSound);
 		gameCon.miscFadeOut(0.005f);
@@ -82,9 +82,9 @@ public class Bed : Interactive {
 		}
 		yield return new WaitForSeconds (6.0f);
 
-		playerCon.goToSleep();
+		user.goToSleep();
 		setDefaultSprite();
-		playerCon.showPlayer();
+		user.showPlayer();
 		// Title card appears on the black screen, then the scene fades in behind it
 		gameCon.showNightTitle(SpawnMap.getNight());
 		yield return new WaitForSeconds (1.0f);

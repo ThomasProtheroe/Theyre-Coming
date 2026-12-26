@@ -8,13 +8,25 @@ public class CameraController : MonoBehaviour {
 	public float cameraSpeed;
 	public float backgroundSpeedDivisor = 10.0f;
 	private float xDiff;
-	private GameObject player;
+	[System.NonSerialized]
+	public PlayerController follow;   // player 1 unless set (co-op gives each camera its own)
+	private Transform player;
 	private Vector3 targetPos;
 
 	// Use this for initialization
 	void Start () {
-		player = GameObject.FindGameObjectWithTag ("Player");
-		transform.position = new Vector3 (player.transform.position.x, transform.position.y, transform.position.z);
+		if (follow == null) {
+			follow = Players.First;
+		}
+		follow.view = this;
+		player = follow.transform;
+		transform.position = new Vector3 (player.position.x, transform.position.y, transform.position.z);
+	}
+
+	// Jump straight to the player, with the background centred again (they've changed rooms)
+	public void snap() {
+		transform.position = new Vector3 (follow.transform.position.x, transform.position.y, transform.position.z);
+		transform.GetChild (0).localPosition = new Vector3 (0.0f, -1.5f, 10.0f);
 	}
 	
 	// Update is called once per frame

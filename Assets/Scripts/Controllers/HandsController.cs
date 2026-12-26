@@ -15,7 +15,7 @@ public class HandsController : MonoBehaviour {
 
 	private void Start() {
 		anim = GetComponent<Animator> ();
-		player = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
+		player = GetComponentInParent<PlayerController> ();
 	}
 
 	private void Update() {

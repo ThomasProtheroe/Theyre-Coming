@@ -181,6 +181,12 @@ public class Weapon : Item {
 		base.onThrow();
 	}
 
+	//Dropped mid-swing (its holder was downed): the swing never gets to finish, so end it here
+	public void cancelAttack() {
+		isAttacking = false;
+		hitWindowActive = false;
+	}
+
 	public override void makeShoddy() {
 		maxDurability = (int)Mathf.Floor((float)maxDurability * 0.6f);
 		if (durability > maxDurability) {

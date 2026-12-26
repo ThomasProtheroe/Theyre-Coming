@@ -16,6 +16,7 @@ public class AdaptableTrap : Item {
 	public override void use ()
 	{
 		SpikeTrap newTrap = Instantiate (trap);
+		newTrap.setOwner (playerCon);
 		newTrap.manualStart ();
 		newTrap.isHeld = true;
 		newTrap.transform.position = new Vector2 (player.transform.position.x, transform.position.y);

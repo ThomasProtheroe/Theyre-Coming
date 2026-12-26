@@ -6,7 +6,6 @@ public class ClockHand : MonoBehaviour {
 
 	[SerializeField]
 	private List<EnhancedAudioClip> tickSounds;
-	private PlayerController player;
 	private SoundController soundCon;
 	[SerializeField]
 	private Area area;
@@ -19,7 +18,6 @@ public class ClockHand : MonoBehaviour {
 	
 	void Start() {
 		tickCount = 0;
-		player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 	}
 
@@ -36,7 +34,7 @@ public class ClockHand : MonoBehaviour {
 			}
 		}
 
-		if (player.getCurrentArea().name == "Livingroom") {
+		if (Players.anyIn ("Livingroom")) {
 			canHear = true;
 		} else {
 			canHear = false;

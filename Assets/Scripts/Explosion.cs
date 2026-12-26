@@ -8,7 +8,6 @@ public class Explosion : MonoBehaviour {
 	private EnhancedAudioClip explosionSound;
 	[SerializeField]
 	private EnhancedAudioClip meatyExplosionSound;
-	private PlayerController player;
 
 	// Use this for initialization
 	void Start () {
@@ -31,13 +30,13 @@ public class Explosion : MonoBehaviour {
 
 		}
 
-		player = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
-			
-		if (Mathf.Abs(player.transform.position.x - transform.position.x) < 2) {
-			player.takeHit (2);
+		foreach (PlayerController player in Players.All) {
+			if (Mathf.Abs(player.transform.position.x - transform.position.x) < 2) {
+				player.takeHit (2);
+			}
 		}
 
-		player.gameCon.shakeCamera (0.5f, 0.2f);
+		Players.First.gameCon.shakeCamera (0.5f, 0.2f);
 
 		if (enemies.Length > 0) {
 			GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ().playPriorityOneShot (meatyExplosionSound);

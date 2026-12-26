@@ -30,7 +30,7 @@ public class RangedWeapon : Item {
 		transform.parent = null;
 		playerCon.heldItem = newWeapon;
 		newWeapon.transform.parent = playerCon.heldItemParent.transform;
-		newWeapon.GetComponent<Item> ().pickupItem (playerCon.playerSprite.flipX, false);
+		newWeapon.GetComponent<Item> ().pickupItem (playerCon, false);
 
 		playerCon.positionHeldItem ();
 

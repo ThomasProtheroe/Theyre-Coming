@@ -13,8 +13,12 @@ public class Enemy : MonoBehaviour {
 	protected GameController gc;
 	protected Rigidbody2D rigidBody;
 	protected SpriteRenderer enemySprite;
+	//The player being hunted: whoever is closest (see updateTarget)
 	protected GameObject player;
 	protected PlayerController playerCon;
+	private const float RetargetInterval = 0.25f;
+	private float retargetTimer;
+	private Transition waitingAtDoor;   //dormant until the player using this door is through
 	[SerializeField]
 	private EnemyCorpse enemyCorpse;
 	public List<BloodSplatter> bsList = new List<BloodSplatter>();
@@ -129,23 +133,30 @@ public class Enemy : MonoBehaviour {
 		anim = gameObject.GetComponent<Animator> ();
 		rigidBody = gameObject.GetComponent<Rigidbody2D> ();
 		enemySprite = gameObject.GetComponent<SpriteRenderer> ();
-		player = GameObject.FindGameObjectWithTag ("Player");
-		playerCon = player.GetComponent<PlayerController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 		gc = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
+		setTarget (gc.findClosestPlayer (currentArea, transform.position, null));
 		isMoving = false;
 		isAttacking = false;
 		woundState = Constants.ENEMY_WOUND_NONE;
 
       
 		//Let players pass through the enemy
-        Physics2D.IgnoreCollision (player.GetComponent<CapsuleCollider2D>(), bodyHitbox);
+		foreach (PlayerController p in Players.All) {
+			Physics2D.IgnoreCollision (p.GetComponent<CapsuleCollider2D>(), bodyHitbox);
+		}
 
 		StartCoroutine ("pushEnemiesAway");
 	}
 	
 	// Update is called once per frame
 	protected virtual void Update () {
+		updateTarget ();
+
+		if (waitingAtDoor != null && !waitingAtDoor.inUseByPlayer && !isDead) {
+			activate ();
+		}
+
 		if (player.transform.position.x > transform.position.x) {
 			distanceToPlayer = player.transform.position.x - transform.position.x;
 		} else {
@@ -236,6 +247,25 @@ public class Enemy : MonoBehaviour {
 		}
 	}
 
+	//Hunt whichever player is closest, re-checked a few times a second (not mid-attack)
+	private void updateTarget() {
+		retargetTimer -= Time.deltaTime;
+		if (retargetTimer > 0.0f || isAttacking || isDead) {
+			return;
+		}
+		retargetTimer = RetargetInterval;
+		setTarget (gc.findClosestPlayer (currentArea, transform.position, playerCon));
+	}
+
+	private void setTarget(PlayerController target) {
+		playerCon = target;
+		player = target.gameObject;
+	}
+
+	public PlayerController getTarget() {
+		return playerCon;
+	}
+
 	void OnTriggerEnter2D (Collider2D other) {
 		//I suppose you could use this code, but I liked code close to other functions.
 		//if (other.gameObject.tag == "NoSplatterZone") {
@@ -307,12 +337,18 @@ public class Enemy : MonoBehaviour {
 
 	protected void seekPlayer() {
 		//Track player and move towards transition
-		Transition target = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>().findRouteToPlayer(currentArea);
+		Transition target = gc.findRoute(currentArea, playerCon.currentArea);
+		if (target == null) {
+			//No way to reach them from here
+			stopMoving ();
+			return;
+		}
 		faceTarget (target.transform.position);
 		move ();
 		if (Vector2.Distance(target.gameObject.transform.position, gameObject.transform.position) < 0.5) {
 			if (target.inUseByPlayer) {
 				deactivate ();
+				waitingAtDoor = target;
 			} else {
 				target.enemyTravel (GetComponent<Enemy>());
 			}
@@ -326,6 +362,7 @@ public class Enemy : MonoBehaviour {
 	}
 
 	public void activate() {
+		waitingAtDoor = null;
 		anim.SetBool ("Active", true);
 		isActive = true;
 	}
@@ -568,7 +605,7 @@ public class Enemy : MonoBehaviour {
 
 			//play disintigrate sound
 			anim.SetTrigger ("BurnDeath");
-			if (playerCon.currentArea == currentArea) {
+			if (Players.anyIn (currentArea)) {
 				soundCon.playEnemyOneShot (disitingrateSound);
 			}
 		} else {
@@ -924,7 +961,7 @@ public class Enemy : MonoBehaviour {
 	}
 
 	protected void playAttackSound() {
-		if (player.GetComponent<PlayerController>().currentArea != currentArea) {
+		if (!Players.anyIn (currentArea)) {
 			return;
 		}
 		soundCon.playEnemyOneShot (attackSounds[Random.Range(0, attackSounds.Count)]);

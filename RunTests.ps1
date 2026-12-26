@@ -8,6 +8,7 @@ a summary. Unity must not have this project open.
 Tests live in Assets/Editor/Tests:
   DataValidationTests  CSV/prefab/scene checks (known issues reported as warnings, not failures)
   RulesTests           wave generation, scavenging, recipes (no scene, a few seconds)
+  CoopTests            two-player endless: HUDs, cameras, items, enemy targeting, revives (about 30s)
   StoryLoopTests       plays intro -> prep -> night 1 -> downtime -> sleep -> night 2 (about a minute)
 
 Full results: Logs/TestResults/results.xml (NUnit XML) and Logs/TestResults/unity.log.

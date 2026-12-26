@@ -16,9 +16,9 @@ public class FanTrap : Trap {
 
 	protected override void Update () {
 		if (isDeployed) {
-			if (durability > 0 && playerCon.getCurrentArea ().name == deployedArea && !isPlaying) {
+			if (durability > 0 && Players.anyIn (deployedArea) && !isPlaying) {
 				startActiveSound ();
-			} else if (playerCon.getCurrentArea ().name != deployedArea && isPlaying) {
+			} else if (!Players.anyIn (deployedArea) && isPlaying) {
 				stopActiveSound ();
 			}
 		}
@@ -77,7 +77,6 @@ public class FanTrap : Trap {
 		deployedArea = playerCon.getCurrentArea ().name;
 		tag = "Trap";
 
-		playerCon = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerController> ();
 		playerCon.alignHands ();
 		playerCon.showPlayerHands ();
 

@@ -5,6 +5,13 @@ using UnityEngine.UI;
 
 public class PlayerController : MonoBehaviour {
 
+	[System.NonSerialized]
+	public int playerIndex;              // 0 = player 1, 1 = player 2 (co-op)
+	[System.NonSerialized]
+	public CameraController view;        // the camera following this player
+	[System.NonSerialized]
+	public GameObject inventoryPanel;    // co-op: this player's own inventory panel
+
 	public float playerSpeed;
 	public float slowReduction;
 	private float currentSpeed;
@@ -62,6 +69,7 @@ public class PlayerController : MonoBehaviour {
 	private Rigidbody2D rigidBody;
 	private GameObject closestInteractive;
 	private GameObject beingCrafted;
+	private Item craftingWith;   //the item on the floor being used up
 	private GameObject staminaBar;
 	private float burnImmunityTimer;
 	private float bileImmunityTimer;
@@ -82,6 +90,21 @@ public class PlayerController : MonoBehaviour {
 	[SerializeField]
 	private bool startLeft;
 
+	//Co-op: at zero health a player goes down until their partner revives them. The game only ends
+	//when nobody is left standing.
+	private const float ReviveTime = 8f;           // seconds, uninterrupted
+	private const float ReviveReach = 1f;
+	private const float ReviveHealth = 0.5f;       // fraction of max health
+	private const float ReviveGraceTime = 2f;      // can't be hurt right after getting up
+	[System.NonSerialized]
+	public bool isDowned;
+	private PlayerController reviveTarget;
+	private float reviveTimer;
+	private float graceTimer;
+	private Vector3 standingScale;
+	private FirstAidStation healingStation;
+	public float reviveProgress { get { return reviveTimer / ReviveTime; } }
+
 	//Player input storage
 	private bool cinematicControl;
 	// Set while a full-screen menu (e.g. the recipe book) is open: all player input reads as nothing
@@ -99,6 +122,14 @@ public class PlayerController : MonoBehaviour {
 	[HideInInspector]
 	public bool dropInput;
 
+	void Awake() {
+		Players.add (this);
+	}
+
+	void OnDestroy() {
+		Players.remove (this);
+	}
+
 	void Start() {
 		anim = gameObject.GetComponent<Animator> ();
 		source = gameObject.GetComponent<AudioSource> ();
@@ -108,9 +139,15 @@ public class PlayerController : MonoBehaviour {
 
 		gameCon = GameObject.FindGameObjectWithTag ("GameController").GetComponent<GameController> ();
 		soundCon = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
-		itemSlot1 = GameObject.FindGameObjectWithTag ("ItemSlot1").GetComponent<ItemSlot> ();
-		itemSlot2 = GameObject.FindGameObjectWithTag ("ItemSlot2").GetComponent<ItemSlot> ();
-		staminaBar = GameObject.FindGameObjectWithTag ("StaminaBar");
+		//(In co-op the slots are already set: each player has their own inventory panel)
+		if (itemSlot1 == null) {
+			itemSlot1 = GameObject.FindGameObjectWithTag ("ItemSlot1").GetComponent<ItemSlot> ();
+			itemSlot2 = GameObject.FindGameObjectWithTag ("ItemSlot2").GetComponent<ItemSlot> ();
+		}
+		if (playerIndex == 0) {
+			staminaBar = GameObject.FindGameObjectWithTag ("StaminaBar");
+		}
+		standingScale = transform.localScale;
 		activeSlot = itemSlot1;
 		activeSlot.setActive (true);
 
@@ -120,7 +157,7 @@ public class PlayerController : MonoBehaviour {
 		if (!gameCon.usesStamina ()) {
 			//Endless: no stamina system. Full stamina (no slowdown), nothing costs any, bar hidden.
 			stamina = maxStamina;
-			staminaBar.SetActive (false);
+			showStaminaBar (false);
 		}
 		updateStaminaBar ();
 		currentSpeed = playerSpeed;
@@ -139,7 +176,7 @@ public class PlayerController : MonoBehaviour {
 		if (inputBlocked) {
 			clearPlayerInput ();
 		} else if (!cinematicControl) {
-			getPlayerInput ();
+			PlayerControls.read (this);
 		}
 
 		if (heldItem) {
@@ -159,8 +196,12 @@ public class PlayerController : MonoBehaviour {
 			checkPlayerInput ();
 		}
 			
+		updateRevive ();
 		updateClosestInteractive ();
 
+		if (graceTimer > 0.0f) {
+			graceTimer -= Time.deltaTime;
+		}
 		if (burnImmunityTimer > 0.0f) {
 			burnImmunityTimer -= Time.deltaTime;
 		}
@@ -190,7 +231,7 @@ public class PlayerController : MonoBehaviour {
 
 	void OnTriggerExit2D (Collider2D other) {
 		if ((other.gameObject.tag == "Item" && (other.GetComponent<Item> ().pickupCollider == other)) || other.gameObject.tag == "Transition" || other.gameObject.tag == "Interactive") {
-			other.GetComponent<Interactive> ().disableHighlight ();
+			other.GetComponent<Interactive> ().disableHighlight (this);
 			nearInteractives.Remove(other.gameObject);
 		}
 	}
@@ -204,15 +245,6 @@ public class PlayerController : MonoBehaviour {
 		}
 	}
 
-	void getPlayerInput() {
-		moveInput = Input.GetAxis ("Horizontal");
-		verticalInput = Input.GetAxis ("Vertical");
-		useInput = Input.GetButtonDown ("use");
-		interactInput = Input.GetButtonDown ("interact");
-		swapInput = Input.GetButtonDown ("swap");
-		dropInput = Input.GetButtonDown ("drop");
-	}
-
 	void clearPlayerInput() {
 		moveInput = 0f;
 		verticalInput = 0f;
@@ -223,6 +255,11 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	void checkPlayerInput() {
+		//Helping a downed partner comes before anything else nearby
+		if (checkRevive ()) {
+			return;
+		}
+
 		if (nearInteractives.Count != 0) {
 			checkTravel ();
 			checkInteract ();
@@ -250,17 +287,99 @@ public class PlayerController : MonoBehaviour {
 			return;
 		}
 
-		if (isHealing) {
-			FirstAidStation station = closestInteractive.GetComponent<FirstAidStation> ();
+		cancelHealing ();
+		cancelRevive ();
+	}
 
-			isBusy = false;
-			isHealing = false;
-			station.cancelUse ();
+	//Close enough to a downed partner, and free to help them?
+	public bool canRevive(PlayerController other) {
+		return other != this && other.isDowned && !isDead && !isBusy && !isAttacking
+			&& currentArea == other.currentArea
+			&& Mathf.Abs (transform.position.x - other.transform.position.x) <= ReviveReach;
+	}
+
+	public bool isReviving(PlayerController other) {
+		return reviveTarget != null && reviveTarget == other;
+	}
+
+	bool checkRevive() {
+		if (!interactInput || verticalInput != 0) {
+			return false;
+		}
+		foreach (PlayerController other in Players.All) {
+			if (canRevive (other)) {
+				rigidBody.linearVelocity = Vector2.zero;
+				anim.SetInteger ("State", 0);
+				handsAnim.SetBool ("Walking", false);
+				handsAnim.SetBool ("Ready", false);
+				isBusy = true;
+				reviveTarget = other;
+				reviveTimer = 0.0f;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	void updateRevive() {
+		if (reviveTarget == null) {
+			return;
+		}
+		reviveTimer += Time.deltaTime;
+		if (reviveTimer >= ReviveTime) {
+			PlayerController revived = reviveTarget;
+			cancelRevive ();
+			revived.getUp ();
 		}
 	}
 
+	void cancelRevive() {
+		if (reviveTarget == null) {
+			return;
+		}
+		reviveTarget = null;
+		reviveTimer = 0.0f;
+		isBusy = false;
+	}
+
+	void goDown() {
+		isDowned = true;
+		isBusy = false;
+		rigidBody.linearVelocity = Vector2.zero;
+		stopWalking ();
+		heldItem = null;
+		activeSlot.setEmpty ();
+		ReviveBar.create (this);
+	}
+
+	void getUp() {
+		isDead = false;
+		isDowned = false;
+		isBusy = false;
+		transform.localScale = standingScale;
+		frontHand.GetComponent<CircleCollider2D> ().enabled = false;
+		anim.Rebind ();   //out of the death animation
+		alignHands ();
+		showPlayerHands ();
+		graceTimer = ReviveGraceTime;
+		heal (Mathf.CeilToInt (maxHealth * ReviveHealth) - health);
+	}
+
 	void updateClosestInteractive() {
+		//The other player may have used up or taken something we were next to
+		nearInteractives.RemoveAll (i => i == null || (i.GetComponent<Item> () != null && i.GetComponent<Item> ().isHeld));
+		if (isDead) {
+			if (closestInteractive) {
+				closestInteractive.GetComponent<Interactive> ().disableHighlight (this);
+			}
+			closestInteractive = null;
+			return;
+		}
+
 		if (nearInteractives.Count == 0) {
+			if (closestInteractive) {
+				closestInteractive.GetComponent<Interactive> ().disableHighlight (this);
+			}
 			closestInteractive = null;
 			return;
 		}
@@ -274,19 +393,19 @@ public class PlayerController : MonoBehaviour {
 		}
 
 		Interactive interCon = closest.GetComponent<Interactive> ();
-		interCon.updateHighlightColor ();
+		interCon.updateHighlightColor (this);
 
 		if (closest == closestInteractive) {
 			return;
 		}
 
 		if (closestInteractive) {
-			closestInteractive.GetComponent<Interactive> ().disableHighlight ();
+			closestInteractive.GetComponent<Interactive> ().disableHighlight (this);
 		}
 
 		closestInteractive = closest;
 
-		interCon.enableHighlight ();
+		interCon.enableHighlight (this);
 	}
 
 
@@ -316,7 +435,7 @@ public class PlayerController : MonoBehaviour {
 			}
 			isWalking = true;
 			anim.SetInteger("State", 1);
-			soundCon.playPlayerWalkSound(walkingSounds[Random.Range(0,2)]);
+			soundCon.playPlayerWalkSound(walkingSounds[Random.Range(0,2)], playerIndex);
 		}
 		else if (moveX == 0.0f) {
 			if (!isWalking) {
@@ -324,13 +443,13 @@ public class PlayerController : MonoBehaviour {
 			}
 			isWalking = false;
 			anim.SetInteger("State", 0);
-			soundCon.stopPlayerWalkSound();
+			soundCon.stopPlayerWalkSound(playerIndex);
 		}
 	}
 
 	private void stopWalking() {
 		isWalking = false;
-		soundCon.stopPlayerWalkSound();
+		soundCon.stopPlayerWalkSound(playerIndex);
 	}
 
 	public void flipPlayer() {
@@ -367,6 +486,7 @@ public class PlayerController : MonoBehaviour {
 	void takeDamage(int damage) {
 		cancelCrafting ();
 		cancelHealing ();
+		cancelRevive ();
 
 		if (health > 0) {
 			health -= damage;
@@ -406,10 +526,19 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	void updateStaminaBar(){
+		if (staminaBar == null) {
+			return;
+		}
 		float amount = stamina / maxStamina;
 		staminaBar.GetComponent<StaminaBar> ().updateStaminaBar(amount);
 	}
 	  
+	void showStaminaBar(bool show) {
+		if (staminaBar != null) {
+			staminaBar.SetActive (show);
+		}
+	}
+
 	void updatePlayerSpeed() {
 		if (stamina > maxStamina * 0.75f) {
 			currentSpeed = playerSpeed;
@@ -453,7 +582,16 @@ public class PlayerController : MonoBehaviour {
 		anim.SetTrigger ("Death");
 		hidePlayerHands ();
 		if (heldItem) {
+			Weapon weapon = heldItem.GetComponent<Weapon> ();
+			if (weapon != null) {
+				weapon.cancelAttack ();
+			}
 			heldItem.GetComponent<Item> ().dropItem ();
+		}
+
+		if (Players.anyStanding ()) {
+			goDown ();
+			return;
 		}
 
 		gameCon.pauseTimer ();
@@ -540,7 +678,7 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	void checkPickup() {
-		if (interactInput && closestInteractive && closestInteractive.tag == "Item") {
+		if (interactInput && closestInteractive && closestInteractive.tag == "Item" && closestInteractive.GetComponent<Item> ().isAvailableTo (this)) {
 			nearInteractives.Remove (closestInteractive);
 			heldItem = closestInteractive;
 			heldItem.transform.parent = heldItemParent.transform;
@@ -554,7 +692,7 @@ public class PlayerController : MonoBehaviour {
 				gameCon.showDescription (itemController.itemName, itemController.description, statusEffects, itemController.tier);
 			}
 				
-			itemController.pickupItem(playerSprite.flipX);
+			itemController.pickupItem(this);
 			hidePlayerHands ();
 
 			//Set the items position and rotation
@@ -600,7 +738,7 @@ public class PlayerController : MonoBehaviour {
 		heldItem = stashedItem;
 		stashedItem = null;
 		itemController.flipped = playerSprite.flipX;
-		itemController.pickupItem(playerSprite.flipX);
+		itemController.pickupItem(this);
 
 		positionHeldItem ();
 
@@ -653,7 +791,7 @@ public class PlayerController : MonoBehaviour {
 			if (closestInteractive.name == "FirstAidStation") {
 				FirstAidStation station = closestInteractive.GetComponent<FirstAidStation> ();
 
-				if (!station.canUse()) {
+				if (!station.canUse(this)) {
 					return;
 				}
 
@@ -663,7 +801,8 @@ public class PlayerController : MonoBehaviour {
 				handsAnim.SetBool ("Ready", false);
 				isBusy = true;
 				isHealing = true;
-				station.interact ();
+				healingStation = station;
+				station.interact (this);
 			} else if (closestInteractive.name == "Bed") {
 				Bed bed = closestInteractive.GetComponent<Bed> ();
 
@@ -672,7 +811,7 @@ public class PlayerController : MonoBehaviour {
 				handsAnim.SetBool ("Walking", false);
 				handsAnim.SetBool ("Ready", false);
 				isBusy = true;
-				bed.interact ();
+				bed.interact (this);
 			} else if (closestInteractive.name == "FrontDoor") {
 				FrontDoor door = closestInteractive.GetComponent<FrontDoor> ();
 
@@ -681,7 +820,7 @@ public class PlayerController : MonoBehaviour {
 				handsAnim.SetBool ("Walking", false);
 				handsAnim.SetBool ("Ready", false);
 				isBusy = true;
-				door.interact ();
+				door.interact (this);
 			} else if (closestInteractive.name == "Computer") {
 				Computer computer = closestInteractive.GetComponent<Computer> ();
 
@@ -690,7 +829,7 @@ public class PlayerController : MonoBehaviour {
 				handsAnim.SetBool ("Walking", false);
 				handsAnim.SetBool ("Ready", false);
 				isBusy = true;
-				computer.interact ();
+				computer.interact (this);
 			}
 		}
 	}
@@ -714,7 +853,7 @@ public class PlayerController : MonoBehaviour {
 			isBusy = true;
 			isInvulnerable = true;
 
-			transController.playerTravel ();
+			transController.playerTravel (this);
 		}
 	}
 
@@ -786,11 +925,17 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	public void takeHit(int damage) {
+		if (isDead || graceTimer > 0.0f) {
+			return;
+		}
 		takeDamage (damage);
 		StartCoroutine ("damageFlash");
 	}
 
 	public void takeBileHit(int damage) {
+		if (isDead || graceTimer > 0.0f) {
+			return;
+		}
 		setSlowed (0.25f);
 		if (bileImmunityTimer > 0.0f) {
 			return;
@@ -808,7 +953,7 @@ public class PlayerController : MonoBehaviour {
 	}
 
 	public void takeFireHit() {
-		if (burnImmunityTimer > 0.0f) {
+		if (burnImmunityTimer > 0.0f || isDead || graceTimer > 0.0f) {
 			return;
 		}
 
@@ -849,19 +994,27 @@ public class PlayerController : MonoBehaviour {
 			isBusy = false;
 			isHealing = false;
 
-			FirstAidStation station = closestInteractive.GetComponent<FirstAidStation> ();
-			station.cancelUse ();
+			healingStation.cancelUse ();
 		}
 	}
 
 	private void cancelCrafting() {
 		if (isCrafting) {
 			StopCoroutine ("craftItem");
+			releaseIngredient ();
 			Destroy (beingCrafted);
 			craftingCloud.SetActive (false);
 			isCrafting = false;
 			isBusy = false;
 		}
+	}
+
+	//Let the other player use the item we were crafting with again
+	private void releaseIngredient() {
+		if (craftingWith != null && craftingWith.claimedBy == this) {
+			craftingWith.claimedBy = null;
+		}
+		craftingWith = null;
 	}
 
 	public GameObject getClosestInteractive() {
@@ -894,16 +1047,17 @@ public class PlayerController : MonoBehaviour {
 		if (flag == true) {
 			itemSlot1.gameObject.SetActive(false);
 			itemSlot2.gameObject.SetActive(false);
-			staminaBar.SetActive (false);
+			showStaminaBar (false);
 		} else {
 			itemSlot1.gameObject.SetActive(true);
 			itemSlot2.gameObject.SetActive(true);
-			staminaBar.SetActive (gameCon.usesStamina ());
+			showStaminaBar (gameCon.usesStamina ());
 		}
 	}
 
 	public void updateVolume(float volume) {
-		source.volume = volume;
+		//GameController may set this before our Start has run
+		GetComponent<AudioSource> ().volume = volume;
 	}
 
 	IEnumerator damageFlash() {
@@ -967,6 +1121,10 @@ public class PlayerController : MonoBehaviour {
 		//Try to combine the items
 		Item closestItem = closest.GetComponent<Item> ();
 		Item equippedItem = heldItem.GetComponent<Item> ();
+		if (closestItem == null || !closestItem.isAvailableTo (this)) {
+			//Nearest thing is a door or the like, or the other player is using it
+			yield break;
+		}
 
 		//Check if the player has enough stamina
 		int staminaCost = RecipeBook.getCraftingCost(closestItem.type, equippedItem.type, gameCon.getPhase());
@@ -1000,12 +1158,16 @@ public class PlayerController : MonoBehaviour {
 
 			isBusy = true;
 			isCrafting = true;
+			craftingWith = closestItem;
+			closestItem.claimedBy = this;
 
 			prodItem.playCraftingSound (overrideSound);
 			beingCrafted.transform.position = new Vector2 (0.0f, -50.0f);
 			craftingCloud.SetActive (true);
 
 			yield return new WaitForSeconds(0.6f);
+
+			releaseIngredient ();
 
 			//Save any ingredients that shouldn't be consumed, destroy the rest
 			if (closest.GetComponent<Item> ().type == craftingResult.byProduct) {
@@ -1025,7 +1187,7 @@ public class PlayerController : MonoBehaviour {
 			//create new item and place in hands
 			heldItem = beingCrafted;
 			Item itemCon = heldItem.GetComponent<Item> ();
-			itemCon.pickupItem (playerSprite.flipX);
+			itemCon.pickupItem (this);
 			heldItem.transform.parent = heldItemParent.transform;
 
 			//Set the items position and rotation

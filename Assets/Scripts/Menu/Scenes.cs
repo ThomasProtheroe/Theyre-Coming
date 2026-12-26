@@ -26,8 +26,9 @@ public static class Scenes {
 	}
 
 	public static string getParam(string paramKey) {
-		if (parameters == null) return "";
-		return parameters[paramKey];
+		string value;
+		if (parameters == null || !parameters.TryGetValue (paramKey, out value)) return "";
+		return value;
 	}
 
 	public static void setParam(string paramKey, string paramValue) {

@@ -25,7 +25,7 @@ public class SoundController : MonoBehaviour {
 	private AudioSource[] priorityOneShotSources;
 	private AudioSource[] environmentalSources;
 	private AudioSource playerItemSource;
-	private AudioSource playerWalkSource;
+	private AudioSource[] playerWalkSources = new AudioSource[2];   //one per player
 
 	//Queues
 	private List<EnhancedAudioClip> walkQueue = new List<EnhancedAudioClip>();
@@ -49,7 +49,9 @@ public class SoundController : MonoBehaviour {
 		priorityOneShotSources = new AudioSource[oneShotSouceMax];
 		environmentalSources = new AudioSource[environmentalSourceMax];
 		playerItemSource = gameObject.AddComponent<AudioSource> () as AudioSource;
-		playerWalkSource = gameObject.AddComponent<AudioSource> () as AudioSource;
+		for (int i = 0; i < playerWalkSources.Length; i++) {
+			playerWalkSources [i] = gameObject.AddComponent<AudioSource> () as AudioSource;
+		}
 
 		for (int i = 0; i < enemyQueuedSourceMax; i++) {
 			enemyWalkSources [i] = gameObject.AddComponent<AudioSource> () as AudioSource;
@@ -315,7 +317,8 @@ public class SoundController : MonoBehaviour {
 		playerItemLoopingQueue = null;
 	}
 
-	public void playPlayerWalkSound(EnhancedAudioClip walkClip) {
+	public void playPlayerWalkSound(EnhancedAudioClip walkClip, int playerIndex=0) {
+		AudioSource playerWalkSource = playerWalkSources [playerIndex];
 		playerWalkSource.Stop ();
 		playerWalkSource.clip = ClipOf (walkClip);
 		playerWalkSource.volume = VolumeOf (walkClip) * masterVolume;
@@ -323,8 +326,8 @@ public class SoundController : MonoBehaviour {
 		playerWalkSource.Play ();
 	}
 
-	public void stopPlayerWalkSound() {
-		playerWalkSource.Stop ();
+	public void stopPlayerWalkSound(int playerIndex=0) {
+		playerWalkSources [playerIndex].Stop ();
 	}
 
 	public void playSpash(EnhancedAudioClip clip) {

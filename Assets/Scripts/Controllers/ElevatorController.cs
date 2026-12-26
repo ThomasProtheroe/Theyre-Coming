@@ -19,7 +19,7 @@ public class ElevatorController : MonoBehaviour {
 	private bool isFading;
 
 	void Start() {
-		player = GameObject.FindGameObjectWithTag("Player");
+		player = Players.First.gameObject;
 		mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
 
 	}

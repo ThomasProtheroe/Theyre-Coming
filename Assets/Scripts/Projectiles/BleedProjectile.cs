@@ -6,13 +6,7 @@ public class BleedProjectile : BaseProjectile {
 
 	public int damage;
 	public float lifetime;
-	private List<Enemy> enemiesHit;
-
-	public override void Start() {
-		enemiesHit = new List<Enemy> ();
-
-		base.Start ();
-	}
+	private List<Enemy> enemiesHit = new List<Enemy> ();
 
 	// Update is called once per frame
 	void Update () {
@@ -44,9 +38,8 @@ public class BleedProjectile : BaseProjectile {
 
 	protected override bool hitTarget(Enemy target) {
 		if (!target.isInvulnerable && !target.getIsDead ()) {
-			if (player == null) {
-				player = GameObject.FindGameObjectWithTag ("Player").GetComponent<PlayerController> ();
-				enemiesHit = new List<Enemy> ();
+			//Fired before Start has run
+			if (soundController == null) {
 				soundController = GameObject.FindGameObjectWithTag ("SoundController").GetComponent<SoundController> ();
 			}
 			float direction = player.transform.position.x - target.transform.position.x;

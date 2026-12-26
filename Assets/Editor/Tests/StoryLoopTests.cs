@@ -15,7 +15,7 @@ public class StoryLoopTests {
 
 	const BindingFlags Priv = BindingFlags.NonPublic | BindingFlags.Instance;
 	const float TimeScale = 8f;
-	const float RealTimeout = 180f;   // seconds of real time per stage before giving up
+	const float RealTimeout = 60f;   // seconds of real time per stage before giving up
 
 	int savedTutorialPlay;
 	bool hadTutorialPlay;
@@ -60,6 +60,7 @@ public class StoryLoopTests {
 		Assert.AreEqual (2, SpawnMap.getNight (), "Night 1's wave should have been built");
 
 		// --- fight night 1: keep killing whatever spawns until the night ends
+		Players.First.isInvulnerable = true;   // stands idle; a few zombies always get a hit in at this speed
 		Time.timeScale = TimeScale;
 		yield return KillEnemiesUntil (gc, () => gc.getPhase () == "downtime", "night 1 to end");
 		Time.timeScale = 1f;
@@ -75,7 +76,7 @@ public class StoryLoopTests {
 		Bed bed = Object.FindFirstObjectByType<Bed> ();
 		Assert.IsNotNull (bed, "No bed in the scene");
 		Time.timeScale = TimeScale;
-		bed.interact ();
+		bed.interact (Players.First);
 		yield return WaitUntil (() => gc.getPhase () == "siege", "sleeping to start night 2");
 		Time.timeScale = 1f;
 		Assert.AreEqual (3, SpawnMap.getNight (), "Night 2's wave should have been built");
@@ -111,7 +112,7 @@ public class StoryLoopTests {
 		int ticks = 0;
 		while (!done ()) {
 			if (Time.realtimeSinceStartup - start > RealTimeout) Assert.Fail ("Timed out waiting for " + what);
-			if (++ticks % 20 == 0) Progress ("fighting, " + ((List<Enemy>)enemiesField.GetValue (gc)).Count + " enemies alive");
+			if (++ticks % 20 == 0) Progress ("fighting, " + ((List<Enemy>)enemiesField.GetValue (gc)).Count + " enemies alive, players: " + string.Join (", ", Players.All.Select (p => p.name + " health " + p.health + (p.isDead ? " DEAD" : ""))));
 			var enemies = ((List<Enemy>)enemiesField.GetValue (gc)).ToList ();
 			foreach (Enemy e in enemies) {
 				if (e != null && !(bool)isDeadField.GetValue (e)) e.killEnemy ();

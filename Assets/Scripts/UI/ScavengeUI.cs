@@ -24,8 +24,9 @@ public class ScavengeUI : MonoBehaviour {
 		return open || Time.frameCount == closedFrame;
 	}
 
-	public static void openFor (FrontDoor door) {
+	public static void openFor (FrontDoor door, PlayerController user) {
 		if (instance != null) {
+			instance.playerCon = user;
 			instance.show (door);
 		} else {
 			door.finishUse ();
@@ -55,8 +56,6 @@ public class ScavengeUI : MonoBehaviour {
 	void Start () {
 		instance = this;
 		gameCon = GetComponent<GameController> ();
-		GameObject player = GameObject.FindGameObjectWithTag ("Player");
-		playerCon = player != null ? player.GetComponent<PlayerController> () : null;
 		ScavengeTable.load (Path.Combine (Application.streamingAssetsPath, "ScavengeMaster.csv"));
 		locations = ScavengeTable.getLocations ();
 		style = findStyle (gameCon);
@@ -88,7 +87,7 @@ public class ScavengeUI : MonoBehaviour {
 		openedFrame = Time.frameCount;
 		savedLock = Cursor.lockState;
 		Cursor.lockState = CursorLockMode.None;
-		if (playerCon != null) playerCon.inputBlocked = true;
+		Players.blockInput (true);
 
 		bool afford = canAfford ();
 		menuNote.text = afford
@@ -240,7 +239,7 @@ public class ScavengeUI : MonoBehaviour {
 		closedFrame = Time.frameCount;
 		root.SetActive (false);
 		Cursor.lockState = savedLock;
-		if (playerCon != null) playerCon.inputBlocked = false;
+		Players.blockInput (false);
 		if (door != null) door.finishUse ();
 	}
 

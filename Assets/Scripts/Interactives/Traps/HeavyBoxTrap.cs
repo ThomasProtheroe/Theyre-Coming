@@ -40,7 +40,7 @@ public class HeavyBoxTrap : Trap {
 	private Transition parentTransition;
 	private bool isFalling = false;
 	private bool hitSoundPlayed = false;
-	private bool playerHit = false;
+	private List<PlayerController> playersHit = new List<PlayerController> ();
 
 	protected void OnTriggerEnter2D(Collider2D other) {
 		if (isFalling) {
@@ -51,9 +51,10 @@ public class HeavyBoxTrap : Trap {
 					soundController.playPriorityOneShot (hitSound);
 				}
 			} else if (other.gameObject.tag == "Player") {
-				if (!playerHit) {
-					playerHit = true;
-					playerCon.takeHit (1);
+				PlayerController victim = other.gameObject.GetComponent<PlayerController> ();
+				if (victim != null && !playersHit.Contains (victim)) {
+					playersHit.Add (victim);
+					victim.takeHit (1);
 				}
 			} else if (other.gameObject.tag == "Terrain") {
 				isFalling = false;
@@ -147,6 +148,7 @@ public class HeavyBoxTrap : Trap {
 
 			//Spawn spike trap
 			SpikeTrap newTrap = Instantiate (spikeTrap);
+			newTrap.setOwner (playerCon);
 			newTrap.manualStart ();
 			newTrap.transform.position = new Vector2 (transform.position.x, transform.position.y);
 			newTrap.durability = 5;
