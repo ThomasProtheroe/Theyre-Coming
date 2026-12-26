@@ -69,10 +69,11 @@ public class RulesTests {
 
 	[Test]
 	public void Waves_Coop_FollowTheFormula () {
-		const int waves = 20;
+		const int waves = 30;
 		int normal = Constants.ENEMY_TYPE_NORMAL, runner = Constants.ENEMY_TYPE_RUNNER, spitter = Constants.ENEMY_TYPE_SPITTER;
 		double[] solo = new double[waves + 1], soloTime = new double[waves + 1];
 		double[] coop = new double[waves + 1], coopTime = new double[waves + 1];
+		double[] soloRunners = new double[waves + 1], soloSpitters = new double[waves + 1];
 		double[] runners = new double[waves + 1], spitters = new double[waves + 1], biggest = new double[waves + 1];
 		SpawnMap.setMode ("endless");
 		for (int run = 0; run < Runs; run++) {
@@ -81,6 +82,8 @@ public class RulesTests {
 				SpawnMap.buildWave (0f);
 				List<SpawnInstance> wave = DrainWave ();
 				solo[w] += wave.Sum (s => s.spawnCount) / (double)Runs;
+				soloRunners[w] += wave.Where (s => s.enemyType == runner).Sum (s => s.spawnCount) / (double)Runs;
+				soloSpitters[w] += wave.Where (s => s.enemyType == spitter).Sum (s => s.spawnCount) / (double)Runs;
 				soloTime[w] += (wave.Max (s => s.spawnTime) - SpawnMap.WaveLeadTime) / Runs;
 			}
 			SpawnMap.startEndlessMode (true);
@@ -98,8 +101,8 @@ public class RulesTests {
 					float gap = wave[i].spawnTime - wave[i - 1].spawnTime;
 					Assert.IsTrue (gap == 0f || (gap >= 12.7f && gap <= 17.3f), "Gap of " + gap + "s between groups on " + at);
 				}
-				if (w < 2) Assert.IsFalse (wave.Any (s => s.enemyType == runner), "Runner on " + at);
-				if (w < 3) Assert.IsFalse (wave.Any (s => s.enemyType == spitter), "Spitter on " + at);
+				if (w < 3) Assert.IsFalse (wave.Any (s => s.enemyType == runner), "Runner on " + at);
+				if (w < 4) Assert.IsFalse (wave.Any (s => s.enemyType == spitter), "Spitter on " + at);
 
 				coop[w] += total / (double)Runs;
 				coopTime[w] += (wave.Max (s => s.spawnTime) - 100f - SpawnMap.WaveLeadTime) / Runs;
@@ -108,10 +111,14 @@ public class RulesTests {
 				biggest[w] += wave.GroupBy (s => s.spawnTime).Max (g => g.Sum (s => s.spawnCount)) / (double)Runs;
 			}
 		}
-		TestContext.Out.WriteLine ("wave | solo enemies, spawning over | co-op enemies, spawning over | runners spitters biggest group");
+		TestContext.Out.WriteLine ("wave | enemies, over (solo) | enemies, over (co-op) | pace vs solo | runners solo/co-op | spitters solo/co-op | biggest group");
 		for (int w = 1; w <= waves; w++) {
-			TestContext.Out.WriteLine ("{0,4} | {1,5:0} {2,5:0}s | {3,5:0} {4,5:0}s | {5,5:0.0} {6,5:0.0} {7,5:0.0}", w, solo[w], soloTime[w], coop[w], coopTime[w], runners[w], spitters[w], biggest[w]);
-			Assert.Greater (coop[w], solo[w] * 1.4, "Co-op wave " + w + " should be well above solo");
+			double pace = (coop[w] / coopTime[w]) / (solo[w] / soloTime[w]);
+			TestContext.Out.WriteLine ("{0,4} | {1,5:0} {2,5:0}s | {3,5:0} {4,5:0}s | {5:0.00}x | {6,5:0.0} {7,5:0.0} | {8,5:0.0} {9,5:0.0} | {10,5:0.0}",
+				w, solo[w], soloTime[w], coop[w], coopTime[w], pace, soloRunners[w], runners[w], soloSpitters[w], spitters[w], biggest[w]);
+			Assert.Less (pace, 2.0, "Co-op wave " + w + " spawns at double solo's pace");
+			if (w > 2) Assert.That (runners[w] / soloRunners[w], Is.InRange (1.3, 1.7), "Runners vs solo in co-op wave " + w);
+			Assert.Greater (coop[w], solo[w] * 1.35, "Co-op wave " + w + " should be well above solo");
 			if (w > 1) Assert.Greater (coop[w], coop[w - 1], "Co-op wave " + w + " isn't bigger than the one before");
 		}
 	}
