@@ -73,6 +73,7 @@ public class CoopTests {
 	public IEnumerator Coop_PlayersAreIndependent () {
 		yield return StartGame ("endless", "2");
 		Assert.AreEqual (2, Players.All.Count);
+		Assert.IsTrue ((bool)typeof (SpawnMap).GetField ("coop", BindingFlags.NonPublic | BindingFlags.Static).GetValue (null), "Not using the co-op waves");
 		Assert.AreNotEqual (p1.itemSlot1, p2.itemSlot1, "Players share an inventory slot");
 		Assert.AreEqual (new Rect (0f, 0f, 0.5f, 1f), p1.view.GetComponent<Camera> ().rect);
 		Assert.AreEqual (new Rect (0.5f, 0f, 0.5f, 1f), p2.view.GetComponent<Camera> ().rect);

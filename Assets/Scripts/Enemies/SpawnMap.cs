@@ -26,6 +26,7 @@ public static class SpawnMap {
 	private static int difficulty;
 	private static int night;
 	private static int difficultyCurve;
+	private static bool coop;
 
 	public static void setMode(string inMode) {
 		mode = inMode;
@@ -50,8 +51,9 @@ public static class SpawnMap {
 		return nextSpawn;
 	}
 
-	public static void startEndlessMode() {
+	public static void startEndlessMode(bool twoPlayers = false) {
 		map = new Queue<SpawnInstance> ();
+		coop = twoPlayers;
 
 		night = 1;
 		difficulty = 8;
@@ -60,15 +62,88 @@ public static class SpawnMap {
 
 	public static void startStoryMode() {
 		map = new Queue<SpawnInstance> ();
+		coop = false;
 
 		night = 1;
 		difficulty = 10;
 		difficultyCurve = 2;
 	}
 
+	// ------------------------------------------------------------------ co-op waves
+	// Two players get their own formula, by wave number (1, 2, 3...):
+	//   enemies:   the solo wave's average (20, then +5 a wave) x 1.6, rising 0.05 a wave to x 2.2, +/-10%
+	//   groups:    about 7 enemies, growing by half an enemy a wave up to 12
+	//   pace:      a group every 15s, +/-15%
+	//   runners:   from wave 2, 10% of enemies, +3% a wave up to 30%
+	//   spitters:  from wave 3, 15% chance per group, +4% a wave up to 45%; two at a time from wave 8
+	//   last push: from wave 3, the final group is half as big again
+
+	public static float coopEnemyAverage(int wave) {
+		float solo = 20f + 5f * (wave - 1);
+		return solo * Mathf.Min (1.6f + 0.05f * (wave - 1), 2.2f);
+	}
+
+	static float coopGroupSize(int wave) {
+		return Mathf.Min (7f + 0.5f * (wave - 1), 12f);
+	}
+
+	static float coopGroupInterval() {
+		return 15f * Random.Range (0.85f, 1.15f);
+	}
+
+	static float coopRunnerShare(int wave) {
+		return wave < 2 ? 0f : Mathf.Min (0.10f + 0.03f * (wave - 2), 0.30f);
+	}
+
+	static float coopSpitterChance(int wave) {
+		return wave < 3 ? 0f : Mathf.Min (0.15f + 0.04f * (wave - 3), 0.45f);
+	}
+
+	private static void buildCoopWave(float currentTime) {
+		int wave = night;
+		int enemyCount = Mathf.RoundToInt (coopEnemyAverage (wave) * Random.Range (0.9f, 1.1f));
+		int groupCount = Mathf.Max (2, Mathf.RoundToInt (enemyCount / coopGroupSize (wave)));
+
+		// Share the enemies out evenly, with the last group counting for more
+		float lastWeight = wave >= 3 ? 1.5f : 1f;
+		float totalWeight = groupCount - 1 + lastWeight;
+		float time = currentTime + WaveLeadTime;
+		waveFirstGroupTime = time;
+		int sent = 0;
+		for (int i = 1; i <= groupCount; i++) {
+			int sentAfter = i == groupCount ? enemyCount : Mathf.RoundToInt (enemyCount * i / totalWeight);
+			int zombies = sentAfter - sent;
+			sent = sentAfter;
+
+			int spitters = 0;
+			if (Random.value < coopSpitterChance (wave)) {
+				spitters = Mathf.Min (wave >= 8 ? 2 : 1, zombies);
+				zombies -= spitters;
+			}
+			int runners = 0;
+			for (int n = zombies; n > 0; n--) {
+				if (Random.value < coopRunnerShare (wave)) runners++;
+			}
+			zombies -= runners;
+
+			if (zombies > 0) map.Enqueue (new SpawnInstance (time, zombies, Constants.ENEMY_TYPE_NORMAL));
+			if (runners > 0) map.Enqueue (new SpawnInstance (time, runners, Constants.ENEMY_TYPE_RUNNER));
+			if (spitters > 0) map.Enqueue (new SpawnInstance (time, spitters, Constants.ENEMY_TYPE_SPITTER));
+			waveLastGroupTime = time;
+			time += coopGroupInterval ();
+		}
+		bossSpawnTime = -1f;
+		Debug.Log ("Co-op wave " + wave + ": " + enemyCount + " enemies in " + groupCount + " groups");
+		night++;
+	}
+
 	public static void buildWave(float currentTime) {
 		Debug.Log("Building Wave " + night.ToString());
 		map = new Queue<SpawnInstance> ();
+		if (coop) {
+			buildCoopWave (currentTime);
+			return;
+		}
 
 		int enemyCount = (int)((float)difficulty * 2.5f);
 		int variance = Mathf.RoundToInt(enemyCount * 0.2f);

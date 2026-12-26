@@ -212,7 +212,7 @@ public class GameController : MonoBehaviour {
 			SpawnMap.startStoryMode ();
 			CinematicMap.rebuildMap ();
 		} else if (gameMode == "endless") {
-			SpawnMap.startEndlessMode ();
+			SpawnMap.startEndlessMode (CoopController.isCoop);
 		}
 
 		enemies = new List<Enemy> ();

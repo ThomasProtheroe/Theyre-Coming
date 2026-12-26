@@ -68,6 +68,55 @@ public class RulesTests {
 	}
 
 	[Test]
+	public void Waves_Coop_FollowTheFormula () {
+		const int waves = 20;
+		int normal = Constants.ENEMY_TYPE_NORMAL, runner = Constants.ENEMY_TYPE_RUNNER, spitter = Constants.ENEMY_TYPE_SPITTER;
+		double[] solo = new double[waves + 1], soloTime = new double[waves + 1];
+		double[] coop = new double[waves + 1], coopTime = new double[waves + 1];
+		double[] runners = new double[waves + 1], spitters = new double[waves + 1], biggest = new double[waves + 1];
+		SpawnMap.setMode ("endless");
+		for (int run = 0; run < Runs; run++) {
+			SpawnMap.startEndlessMode ();
+			for (int w = 1; w <= waves; w++) {
+				SpawnMap.buildWave (0f);
+				List<SpawnInstance> wave = DrainWave ();
+				solo[w] += wave.Sum (s => s.spawnCount) / (double)Runs;
+				soloTime[w] += (wave.Max (s => s.spawnTime) - SpawnMap.WaveLeadTime) / Runs;
+			}
+			SpawnMap.startEndlessMode (true);
+			for (int w = 1; w <= waves; w++) {
+				SpawnMap.buildWave (100f);
+				List<SpawnInstance> wave = DrainWave ();
+				string at = "co-op wave " + w + " (run " + run + ")";
+				int total = wave.Sum (s => s.spawnCount);
+
+				Assert.IsTrue (wave.All (s => s.spawnCount > 0), "Empty spawn on " + at);
+				Assert.IsTrue (wave.All (s => s.enemyType == normal || s.enemyType == runner || s.enemyType == spitter), "Unexpected enemy on " + at);
+				Assert.That (total, Is.InRange (SpawnMap.coopEnemyAverage (w) * 0.9f - 1f, SpawnMap.coopEnemyAverage (w) * 1.1f + 1f), "Enemy count on " + at);
+				Assert.AreEqual (100f + SpawnMap.WaveLeadTime, wave[0].spawnTime, 0.01f, "First group on " + at);
+				for (int i = 1; i < wave.Count; i++) {
+					float gap = wave[i].spawnTime - wave[i - 1].spawnTime;
+					Assert.IsTrue (gap == 0f || (gap >= 12.7f && gap <= 17.3f), "Gap of " + gap + "s between groups on " + at);
+				}
+				if (w < 2) Assert.IsFalse (wave.Any (s => s.enemyType == runner), "Runner on " + at);
+				if (w < 3) Assert.IsFalse (wave.Any (s => s.enemyType == spitter), "Spitter on " + at);
+
+				coop[w] += total / (double)Runs;
+				coopTime[w] += (wave.Max (s => s.spawnTime) - 100f - SpawnMap.WaveLeadTime) / Runs;
+				runners[w] += wave.Where (s => s.enemyType == runner).Sum (s => s.spawnCount) / (double)Runs;
+				spitters[w] += wave.Where (s => s.enemyType == spitter).Sum (s => s.spawnCount) / (double)Runs;
+				biggest[w] += wave.GroupBy (s => s.spawnTime).Max (g => g.Sum (s => s.spawnCount)) / (double)Runs;
+			}
+		}
+		TestContext.Out.WriteLine ("wave | solo enemies, spawning over | co-op enemies, spawning over | runners spitters biggest group");
+		for (int w = 1; w <= waves; w++) {
+			TestContext.Out.WriteLine ("{0,4} | {1,5:0} {2,5:0}s | {3,5:0} {4,5:0}s | {5,5:0.0} {6,5:0.0} {7,5:0.0}", w, solo[w], soloTime[w], coop[w], coopTime[w], runners[w], spitters[w], biggest[w]);
+			Assert.Greater (coop[w], solo[w] * 1.4, "Co-op wave " + w + " should be well above solo");
+			if (w > 1) Assert.Greater (coop[w], coop[w - 1], "Co-op wave " + w + " isn't bigger than the one before");
+		}
+	}
+
+	[Test]
 	public void Waves_GetBiggerOverTime () {
 		// average enemy count per night should rise night over night
 		var totals = new double[11];
